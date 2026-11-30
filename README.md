@@ -39,7 +39,7 @@ python3 -m http.server 8000
 - **Browser:** recent Chrome or Edge on a laptop. Without WebGPU, models run on the CPU, single-threaded on GitHub Pages because it can't set cross-origin isolation headers.
 - **Networks:** corporate networks may block `huggingface.co` or `cdn.jsdelivr.net`.
 - **Storage:** scores, settings and cached models live only in each viewer's browser.
-- **Status:** Prompt Golf has been tested end to end in Chrome (download, CPU inference, scoring). The other apps are first builds: model loading, audio and the microphone still need a real-browser test.
+- **Status:** All six apps run end to end in Chrome on WebGPU; the recorded demos above show each one. The demos use typed input, so speaking into the microphone has had less testing than typing. On the CPU fallback, models run 3–4 times slower and can give different answers.
 - **Downloads:** dropped connections retry the same file automatically (up to 3 times) instead of switching to a bigger model format.
 
 ## License

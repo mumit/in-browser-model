@@ -13,26 +13,56 @@ Audience: AI/ML engineers, product managers and other technical folks.
 | # | Idea | Category | Status |
 |---|---|---|---|
 | — | Prompt Golf | Game | Built: `prompt-golf/` |
-| 1 | AI Telephone | Game | First build: `ai-telephone/` (untested in a browser) |
+| 1 | AI Telephone | Game | Built: `ai-telephone/` |
 | 2 | Jargon Bingo | Game | Idea |
 | 3 | Robot by voice | Game | Idea |
-| 4 | The Nervous Narrator | Experiment | First build: `nervous-narrator/` (untested in a browser) |
-| 5 | Any page, voice-controlled | Experiment | Idea |
-| 6 | A rubber duck that interrupts | Experiment | Idea |
-| 7 | Slides that follow you | Tool | First build: `follow-slides/` (untested in a browser) |
-| 8 | Ask your data out loud | Tool | Idea |
+| 4 | The Nervous Narrator | Experiment | Built: `nervous-narrator/` |
+| 5 | Any page, voice-controlled | Experiment | Next (4th) |
+| 6 | A rubber duck that interrupts | Experiment | Next (5th), redesigned |
+| 7 | Slides that follow you | Tool | Built: `follow-slides/` |
+| 8 | Ask your data out loud | Tool | Next (1st) |
 | 9 | Voice sound designer | Tool | Idea |
 | — | Voice architecture sketcher | Tool | Idea (earlier pick) |
 | — | Standup facilitator | Tool | Idea |
 | — | Fool the Decider | Game (decision model) | Parked |
 | — | Calibration Duel | Game (decision model) | Parked |
-| 10 | AI Debate Club | Game | First build: `debate-club/` (untested in a browser) |
-| 11 | Grounded text adventure | Game | First build: `outage-adventure/` (“Outage at 3 A.M.”; engine tested, model untested in a browser) |
+| 10 | AI Debate Club | Game | Built: `debate-club/` |
+| 11 | Grounded text adventure | Game | Built: `outage-adventure/` (“Outage at 3 A.M.”) |
 | 12 | Page tone-shifter | Tool | Idea |
 | 13 | Plain-English highlighter | Tool | Idea |
 | 14 | Roast my PR | Game | Idea |
 | 15 | Comment-section filter | Tool | Idea (low priority) |
-| 16 | Model X-ray | Experiment | Idea (extend the Narrator) |
+| 16 | Model X-ray | Experiment | Parked (per-layer states may not be exposed) |
+| 17 | Telephone checkpoint | Game (extend Telephone) | Next (2nd) |
+| 18 | How fast is your laptop? | Tool | Next (3rd) |
+| 19 | Local privacy filter for cloud AI | Tool | Idea |
+| 20 | A model that knows when to ask for help | Experiment | Idea |
+| 21 | Private image descriptions | Tool | Idea |
+| 22 | Built-in model vs. your own | Experiment | Idea |
+
+All six built apps run end to end in Chrome; their recorded demos are in `docs/demo/`.
+
+## Next up
+
+The theme for the next round, from the lessons post: how far can a small model get with a well-defined job? Each build gets one narrow job, an honest test, and a visible point where it stops working. That point is the post.
+
+| Order | Build | The job | Where it stops working |
+|---|---|---|---|
+| 1 | Ask your data out loud (#8) | Turn a question into SQL for one table | Joins, dates or vague wording. The SQL shows why. |
+| 2 | Telephone checkpoint (#17) | Stop the chain when the meaning drifts too far | Drift the check misses, or false alarms |
+| 3 | How fast is your laptop? (#18) | Run a fixed prompt and compare against a reference | Devices that are slow or give a different answer |
+| 4 | Any page, voice-controlled (#5) | Choose one of the page's own buttons or fields | Accuracy as the tool list grows from 5 to 30 |
+| 5 | A rubber duck that interrupts (#6) | Decide whether two statements contradict each other | Pairs the classifier gets wrong |
+
+Why this order:
+
+- #5, #6 and #8 were named publicly in the lessons post, so they come first among the ideas.
+- #8 is the most useful, small models handle it, and typed questions make it easy to record.
+- #17 is small and answers the lessons post's own question: where do you check what passes between models?
+- #18 comes from the lesson that one laptop isn't enough of a test, and invites people to reply with their results.
+- #6 waits for the redesign below, which doesn't rely on a small LLM to spot contradictions.
+
+Ideas suggested in replies to the posts can jump the queue: build a small version and credit the person who suggested it.
 
 ---
 
@@ -165,6 +195,8 @@ Audience: AI/ML engineers, product managers and other technical folks.
 
 **Building blocks:** A DOM scanner that builds tool schemas, an LLM with tool calling, and Whisper.
 
+**Scope:** Keep it small and make the limit the experiment: one demo page with 5 tools works; chart accuracy as the list grows to 30. Show each tool call before running it. Pages exposing their own tools to agents (the WebMCP proposal) are a live topic, so a local, private version stands out.
+
 ### 6. A rubber duck that interrupts
 
 **What it is:** Explain your design out loud, and it stays quiet until you contradict yourself ("Two minutes ago you said the cache is per-user, now it's shared") or skip over something ("you said 'then it just syncs'; how?").
@@ -176,6 +208,8 @@ Audience: AI/ML engineers, product managers and other technical folks.
 **Building blocks:** Whisper in chunks, an LLM that reviews the transcript periodically, and TTS or a visual nudge.
 
 **Risks:** A small model may miss real contradictions or flag false ones. That needs tuning.
+
+**Redesign:** Don't ask a 0.5–1.5B LLM to review a long transcript. Pull out short claims as you talk, embed them, and run a small contradiction classifier (an NLI cross-encoder) on pairs about the same topic. That's a well-defined job, and "the right small model isn't always an LLM" is a lesson in itself.
 
 ---
 
@@ -216,6 +250,66 @@ Audience: AI/ML engineers, product managers and other technical folks.
 **The hook:** It's a fun stage demo of mapping language to continuous controls.
 
 **Building blocks:** Whisper, an LLM with a `set_params` tool, and the Web Audio API.
+
+---
+
+## Third batch (from building and recording the first six)
+
+### 17. Telephone checkpoint
+
+**What it is:** Add a check to AI Telephone: after each relay, compare the meaning with the original and stop the chain when it drifts past a threshold.
+
+**The hook:** Rerun "the deploy is blocked until Thursday", the chain that ended in "successfully initiated", and watch the check catch it at relay 1.
+
+**What it teaches:** Where to put verification in a multi-step pipeline, and what thresholds miss.
+
+**Building blocks:** The existing app; the MiniLM drift score already computed there.
+
+### 18. How fast is your laptop?
+
+**What it is:** One page runs a fixed prompt with greedy decoding and reports the backend (WebGPU or CPU), tokens per second, and whether the output matches a reference answer.
+
+**The hook:** "Post your tokens/sec and whether you got the reference answer." The replies show how much devices differ.
+
+**What it teaches:** That the user's device is part of the product: speed, and whether the same prompt gives the same answer.
+
+**Building blocks:** One small LLM, a timer, and a hash of the reference output.
+
+### 19. Local privacy filter for cloud AI
+
+**What it is:** A small named-entity model replaces names, emails and account numbers with placeholders before you paste text into a cloud assistant, then swaps the real values back into the reply on your machine.
+
+**The hook:** The local model isn't a smaller ChatGPT; it's the part that protects what you send to the big one.
+
+**What it teaches:** Hybrid local and cloud designs, and what entity recognition misses.
+
+**Building blocks:** A BERT-style NER model via Transformers.js, a placeholder map, and copy and paste. No API key needed.
+
+### 20. A model that knows when to ask for help
+
+**What it is:** A small model answers when its token probabilities are high and flags "would send this to a bigger model" when they're low.
+
+**The hook:** The Nervous Narrator's 9% "Justin", turned into a decision.
+
+**What it teaches:** Confidence-based routing to save cost and keep data local, and where token probabilities mislead.
+
+**Building blocks:** The Narrator's per-token scores and a threshold, scored against a small set of questions with known answers.
+
+### 21. Private image descriptions
+
+**What it is:** A small vision model writes alt text for images or describes screenshots, entirely in the browser.
+
+**The hook:** Adds images to a series that's so far all text and audio, and works on screenshots you wouldn't upload.
+
+**Building blocks:** SmolVLM or Florence-2 via Transformers.js.
+
+### 22. Built-in model vs. your own
+
+**What it is:** Run the same tasks on Chrome's built-in model (Gemini Nano, no download) and on a Qwen model you ship yourself, comparing speed, quality and control.
+
+**The hook:** A decision guide for engineers choosing between the two.
+
+**Notes:** Check that the built-in AI APIs are available on your Chrome channel first.
 
 ---
 
