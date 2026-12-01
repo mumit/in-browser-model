@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ideas List</title>
+<meta name="description" content="Ideas for small AI apps that run in a browser tab: what's built, what's next, and notes on how each would work.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Inter:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+/* Renders IDEAS.md in the page, so the Markdown file stays the only source. Same tokens as index.html. */
+:root {
+  --bg: #f2f4f3;
+  --card: #ffffff;
+  --ink: #16201c;
+  --muted: #5b6863;
+  --line: #d5dcd8;
+  --ok: #1d7a4a;
+  --display: "Bricolage Grotesque", "Inter", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0e1311; --card: #161d1a; --ink: #e5ece8; --muted: #95a59e; --line: #26302c; --ok: #46c27f; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.6 var(--body); padding: 40px max(16px, env(safe-area-inset-right, 0px)) 56px max(16px, env(safe-area-inset-left, 0px)); }
+.wrap { max-width: 860px; margin: 0 auto; display: grid; gap: 22px; }
+.top { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.top a { font: 600 14px/1 var(--body); color: var(--muted); text-decoration: none; }
+.top a:hover { color: var(--ink); }
+#doc { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 28px 32px; min-width: 0; }
+#doc > :first-child { margin-top: 0; }
+#doc h1 { font: 800 clamp(34px, 6vw, 54px)/1 var(--display); letter-spacing: -0.03em; margin: 0 0 18px; }
+#doc h2 { font: 800 28px/1.1 var(--display); letter-spacing: -0.01em; margin: 40px 0 12px; }
+#doc h3 { font: 800 21px/1.2 var(--display); margin: 30px 0 8px; }
+#doc h2, #doc h3 { scroll-margin-top: 16px; }
+#doc hr { border: 0; border-top: 1px solid var(--line); margin: 36px 0; }
+#doc p, #doc ul { margin: 0 0 12px; }
+#doc ul { padding-left: 22px; }
+#doc li { margin-bottom: 4px; }
+#doc a { color: var(--ink); }
+#doc code { font-family: var(--mono); font-size: .88em; background: var(--bg); padding: 1px 5px; border-radius: 4px; }
+.table { overflow-x: auto; margin: 0 0 16px; border: 1px solid var(--line); border-radius: 10px; }
+#doc table { border-collapse: collapse; width: 100%; font-size: 14px; }
+#doc th, #doc td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+#doc tr:last-child td { border-bottom: 0; }
+#doc th { font-weight: 600; color: var(--muted); background: var(--bg); white-space: nowrap; }
+#doc td.built { color: var(--ok); font-weight: 600; }
+#doc td code { white-space: nowrap; }
+.note { color: var(--muted); font-size: 14px; }
+footer { color: var(--muted); font-size: 14px; }
+footer a { color: inherit; }
+a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+@media (max-width: 520px) { #doc { padding: 20px 18px; } #doc h2 { font-size: 24px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="top"><a href="index.html">← All ten apps</a><a href="lessons.html">What we learned</a></nav>
+  <main id="doc"><p class="note">Loading the ideas list…</p></main>
+  <footer>This page shows <a href="IDEAS.md">IDEAS.md</a>, the Markdown source in the repo.</footer>
+</div>
+<script type="module">
+const doc = document.getElementById("doc");
+try {
+  const [{ marked }, res] = await Promise.all([
+    import("https://cdn.jsdelivr.net/npm/marked@12.0.2/lib/marked.esm.js"),
+    fetch("IDEAS.md", { cache: "no-cache" }),
+  ]);
+  if (!res.ok) throw new Error(res.status);
+  doc.innerHTML = marked.parse(await res.text());
+  const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  for (const h of doc.querySelectorAll("h2, h3")) h.id ||= slug(h.textContent);
+  for (const t of doc.querySelectorAll("table")) { const box = document.createElement("div"); box.className = "table"; t.replaceWith(box); box.append(t); }
+  for (const td of doc.querySelectorAll("td")) if (td.textContent.length < 60 && /^(Built[:.]|✓)/.test(td.textContent.trim())) td.classList.add("built");
+  if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+} catch {
+  doc.innerHTML = `<p>The ideas list couldn't load here. <a href="IDEAS.md">Read IDEAS.md</a> instead.</p><p class="note">Opening this page from a file? Serve the folder instead, for example with <code>python3 -m http.server</code>.</p>`;
+}
+</script>
+</body>
+</html>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>In-Browser Model Lab</title>
-<meta name="description" content="Small apps and games that run AI models entirely in your browser: Prompt Golf, Nervous Narrator, Slides That Follow You, AI Telephone, AI Debate Club, Outage at 3 A.M., Ask Your Data, How Fast Is Your Laptop? and Page by Voice.">
+<meta name="description" content="Small apps and games that run AI models entirely in your browser: Prompt Golf, Nervous Narrator, Slides That Follow You, AI Telephone, AI Debate Club, Outage at 3 A.M., Ask Your Data, How Fast Is Your Laptop?, Page by Voice and Rubber Duck.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Inter:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>
@@ -49,6 +49,7 @@ body { background: var(--bg); color: var(--ink); font: 16px/1.55 var(--body); pa
 h1 { font: 800 clamp(40px, 7.5vw, 76px)/.98 var(--display); margin: 0; letter-spacing: -0.035em; text-wrap: balance; max-width: 14ch; }
 h1 em { font-style: normal; background: linear-gradient(90deg, var(--golf), var(--narrator), var(--phone), var(--debate)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .lede { font-size: 18px; color: var(--muted); max-width: 60ch; margin: 0; }
+.lede a { color: var(--ink); font-weight: 600; }
 .check { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { font: 600 13px/1.35 var(--mono); padding: 7px 11px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); }
 @media (max-width: 520px) { .chip { font-size: 12px; } .eyebrow { letter-spacing: .08em; } }
@@ -67,6 +68,7 @@ h1 em { font-style: normal; background: linear-gradient(90deg, var(--golf), var(
 .app p { margin: 0; font-size: 15px; }
 .meta { display: flex; flex-wrap: wrap; gap: 6px; }
 .meta span { font: 600 12px/1 var(--mono); padding: 5px 8px; border-radius: 4px; background: var(--bg); color: var(--muted); }
+.app p.found { font-size: 14px; color: var(--muted); border-left: 3px solid var(--accent); padding-left: 10px; }
 .links { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 2px; }
 .open { display: inline-block; background: var(--accent); color: #fff; text-decoration: none; font-weight: 600; padding: 9px 16px; border-radius: 6px; }
 .open:hover { filter: brightness(1.08); }
@@ -89,7 +91,7 @@ footer a { color: inherit; }
   <header class="hero">
     <span class="eyebrow">No server · no API keys · runs on your GPU</span>
     <h1>In-Browser <em>Model Lab</em></h1>
-    <p class="lede">Ten small apps and games where the AI runs on your own laptop, inside the browser tab. Nothing you type or say leaves your machine.</p>
+    <p class="lede">Ten small apps and games where the AI runs on your own laptop, inside the browser tab. Nothing you type or say leaves your machine. Each one taught us something: <a href="lessons.html">read what we learned</a>.</p>
     <div class="check" id="check" aria-label="Browser check">
       <span class="chip" id="cGPU">Checking WebGPU…</span>
       <span class="chip" id="cCache">Checking model cache…</span>
@@ -109,6 +111,7 @@ footer a { color: inherit; }
       <h2>Prompt Golf</h2>
       <p>Make a tiny language model hit a target output in the fewest characters. Nine holes with banned words, hints that cost strokes, and a course editor.</p>
       <div class="meta"><span>~120–790 MB</span><span>no mic</span></div>
+      <p class="found">“Hello, World!” (13 characters) got a paragraph back. “Say Hello, World!” (17) hit the target.</p>
       <div class="links"><a class="open" href="prompt-golf/prompt-golf.html">Play</a><a class="src" href="prompt-golf/PROMPT.md">Rebuild prompt</a></div>
     </article>
 
@@ -122,6 +125,7 @@ footer a { color: inherit; }
       <h2>Nervous Narrator</h2>
       <p>Ask a question and the model answers out loud. Its voice slows, quiets and wobbles on the words it's least sure of, using its own token probabilities.</p>
       <div class="meta"><span>~880 MB – 1.9 GB</span><span>mic optional</span></div>
+      <p class="found">It named Justin Trudeau as Canada’s 14th prime minister, with only 9% on “Justin”.</p>
       <div class="links"><a class="open" href="nervous-narrator/nervous-narrator.html">Open</a><a class="src" href="nervous-narrator/PROMPT.md">Rebuild prompt</a></div>
     </article>
 
@@ -135,6 +139,7 @@ footer a { color: inherit; }
       <h2>Slides That Follow You</h2>
       <p>Present without a clicker. It listens, matches what you say to each slide with embeddings, and advances when you get there. Talk notes afterwards.</p>
       <div class="meta"><span>~105 MB</span><span>mic</span></div>
+      <p class="found">You don’t have to say a slide’s title: “a little game we built” finds the Prompt Golf slide.</p>
       <div class="links"><a class="open" href="follow-slides/follow-slides.html">Open</a><a class="src" href="follow-slides/PROMPT.md">Rebuild prompt</a></div>
     </article>
 
@@ -149,6 +154,7 @@ footer a { color: inherit; }
       <h2>AI Telephone</h2>
       <p>Pass a sentence down a chain of AI relays that speak, mishear over a crackly line, and retell it. A drift chart shows the meaning falling apart, and a checkpoint tries to catch it.</p>
       <div class="meta"><span>~980 MB</span><span>mic optional</span><span>sound on</span></div>
+      <p class="found">Similarity rated “NOT blocked” a 0.97 match for “blocked”. A 90 MB contradiction model caught it.</p>
       <div class="links"><a class="open" href="ai-telephone/ai-telephone.html">Play</a><a class="src" href="ai-telephone/PROMPT.md">Rebuild prompt</a></div>
     </article>
 
@@ -163,6 +169,7 @@ footer a { color: inherit; }
       <h2>AI Debate Club</h2>
       <p>Two small models with ridiculous personas argue a motion out loud. A third model judges, with probabilities, and the room votes on an applause meter.</p>
       <div class="meta"><span>~210 MB – 2 GB</span><span>mic optional</span><span>sound on</span></div>
+      <p class="found">Swap the labels and the judge went from 67% to 33%: it seemed to prefer a label, not an argument.</p>
       <div class="links"><a class="open" href="debate-club/debate-club.html">Play</a><a class="src" href="debate-club/PROMPT.md">Rebuild prompt</a></div>
     </article>
 
@@ -182,6 +189,7 @@ footer a { color: inherit; }
       <h2>Outage at 3 A.M.</h2>
       <p>A text adventure for the on-call crowd. The engine owns the truth; a tiny embedding model understands what you type, a small LLM narrates, and a grounding check flags what it invents.</p>
       <div class="meta"><span>0 MB to play</span><span>+23 MB to type anything</span><span>+790 MB narrator</span><span>mic optional</span></div>
+      <p class="found">The check catches invented items it knows by name. A made-up “mechanical key” still slips through.</p>
       <div class="links"><a class="open" href="outage-adventure/outage-adventure.html">Play</a><a class="src" href="outage-adventure/PROMPT.md">Rebuild prompt</a></div>
     </article>
 
@@ -196,6 +204,7 @@ footer a { color: inherit; }
       <h2>Ask Your Data</h2>
       <p>Ask a question about a spreadsheet. A small coding model writes the SQL, DuckDB runs it in the tab, and every answer shows the query behind it.</p>
       <div class="meta"><span>~1.3–2.4 GB</span><span>your CSV stays local</span><span>mic optional</span></div>
+      <p class="found">22 of 28 test questions right. One miss said 100%, and the SQL showed why.</p>
       <div class="links"><a class="open" href="ask-your-data/ask-your-data.html">Open</a><a class="src" href="ask-your-data/PROMPT.md">Rebuild prompt</a></div>
     </article>
 
@@ -210,6 +219,7 @@ footer a { color: inherit; }
       <h2>How Fast Is Your Laptop?</h2>
       <p>Run the same small model on your graphics card and your CPU. See how fast each writes, and whether they write the same words as the reference machine.</p>
       <div class="meta"><span>~180–790 MB</span><span>no mic</span></div>
+      <p class="found">M3 Pro: 168 tokens/s on the GPU, 8 on the CPU, and the same 128 tokens on both.</p>
       <div class="links"><a class="open" href="laptop-bench/laptop-bench.html">Open</a><a class="src" href="laptop-bench/PROMPT.md">Rebuild prompt</a></div>
     </article>
 
@@ -225,6 +235,7 @@ footer a { color: inherit; }
       <h2>Page by Voice</h2>
       <p>A web page turns its own buttons and fields into tools. Say what you want, a small model picks the calls, and the page checks each one before it runs.</p>
       <div class="meta"><span>~570 MB – 1.3 GB</span><span>mic optional</span></div>
+      <p class="found">With 30 tools: 9 of 16 requests right by the model alone, 13 with the page’s checks and one retry.</p>
       <div class="links"><a class="open" href="page-by-voice/page-by-voice.html">Open</a><a class="src" href="page-by-voice/PROMPT.md">Rebuild prompt</a></div>
     </article>
 
@@ -238,6 +249,7 @@ footer a { color: inherit; }
       <h2>Rubber Duck</h2>
       <p>Explain a design out loud. The duck stays quiet until two things you said can’t both be true, or you wave your hands. No chatbot: two small models, with every score shown.</p>
       <div class="meta"><span>~113–300 MB</span><span>mic optional</span></div>
+      <p class="found">Without the topic step, 27 false alarms in a four-minute talk. With it, 1.</p>
       <div class="links"><a class="open" href="rubber-duck/rubber-duck.html">Open</a><a class="src" href="rubber-duck/PROMPT.md">Rebuild prompt</a></div>
     </article>
 
@@ -245,7 +257,7 @@ footer a { color: inherit; }
       <span class="kind">Next</span>
       <h2>What should we build?</h2>
       <p>A privacy filter for cloud AI, a model that knows when to ask for help, private image descriptions, and more, with notes on how each would work.</p>
-      <div class="links"><a class="src" href="IDEAS.md">Read the ideas list →</a></div>
+      <div class="links"><a class="src" href="ideas.html">Read the ideas list →</a></div>
     </article>
   </section>
 

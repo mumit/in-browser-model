@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What We Learned</title>
+<meta name="description" content="Six lessons from building ten small AI apps that run in a browser tab, each linked to the app where you can check it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Inter:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+/* Same tokens as index.html: one numbered lesson per card, each ending in links to the apps that show it. */
+:root {
+  --bg: #f2f4f3;
+  --card: #ffffff;
+  --ink: #16201c;
+  --muted: #5b6863;
+  --line: #d5dcd8;
+  --golf: #1f6b3a;
+  --narrator: #c4302b;
+  --phone: #e2611b;
+  --debate: #5b4bd6;
+  --outage: #d63a3f;
+  --data: #0d7f86;
+  --bench: #d9480f;
+  --voice: #3b5bdb;
+  --duck: #9a6700;
+  --display: "Bricolage Grotesque", "Inter", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e1311; --card: #161d1a; --ink: #e5ece8; --muted: #95a59e; --line: #26302c;
+    --golf: #3fa565; --narrator: #ff6b5e; --phone: #ff8a4c; --debate: #9d8cff; --outage: #ff5a5f; --data: #3cc4c9; --bench: #ff7a3d; --voice: #7b93ff; --duck: #ffc93c;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.6 var(--body); padding: 40px max(16px, env(safe-area-inset-right, 0px)) 56px max(16px, env(safe-area-inset-left, 0px)); }
+.wrap { max-width: 780px; margin: 0 auto; display: grid; gap: 26px; }
+.back { font: 600 14px/1 var(--body); color: var(--muted); text-decoration: none; }
+.back:hover { color: var(--ink); }
+.hero { display: grid; gap: 14px; }
+.eyebrow { font: 600 12px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+h1 { font: 800 clamp(38px, 7vw, 64px)/.98 var(--display); margin: 0; letter-spacing: -0.035em; }
+.lede { font-size: 18px; color: var(--muted); margin: 0; }
+.where { font: 400 13px/1.5 var(--mono); color: var(--muted); margin: 0; }
+ol.lessons { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; counter-reset: lesson; }
+.lesson { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px 24px; display: grid; gap: 10px; counter-increment: lesson; }
+.lesson h2 { font: 800 24px/1.15 var(--display); margin: 0; letter-spacing: -0.01em; display: flex; gap: 12px; align-items: baseline; }
+.lesson h2::before { content: counter(lesson); font: 600 14px/1 var(--mono); color: var(--muted); flex: none; }
+.lesson p { margin: 0; }
+.check { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 4px; font-size: 14px; color: var(--muted); }
+.check a { font: 600 13px/1 var(--body); text-decoration: none; color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 6px; padding: 7px 10px; }
+.check a:hover { background: color-mix(in srgb, var(--accent) 10%, var(--card)); }
+a:focus-visible { outline: 2px solid var(--accent, var(--ink)); outline-offset: 3px; }
+q { quotes: "“" "”"; }
+.next { border: 1px dashed var(--line); border-radius: 14px; padding: 22px 24px; display: grid; gap: 8px; }
+.next h2 { font: 800 22px/1.1 var(--display); margin: 0; }
+.next p { margin: 0; }
+.next a, footer a { color: inherit; }
+code { font-family: var(--mono); font-size: .9em; background: var(--card); padding: 1px 5px; border-radius: 4px; }
+footer { color: var(--muted); font-size: 14px; }
+@media (max-width: 520px) { .lesson, .next { padding: 18px; } .lesson h2 { font-size: 21px; } .eyebrow { letter-spacing: .08em; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← All ten apps</a>
+
+  <header class="hero">
+    <span class="eyebrow">Lessons · ten apps, one browser tab</span>
+    <h1>What we learned</h1>
+    <p class="lede">Each app gave a small model one narrow job, and tested it honestly. Here's what they taught us, with links to the place in each app where you can check it for yourself.</p>
+    <p class="where">Numbers come from an M3 Pro in Chrome, November 2026. Your machine may differ: How Fast Is Your Laptop? shows how.</p>
+  </header>
+
+  <ol class="lessons">
+    <li class="lesson">
+      <h2>Let something else check the work</h2>
+      <p>Small models make mistakes, and sound sure while making them. The apps that worked best put the model's output where a checker, or a person, could test it.</p>
+      <p>Ask Your Data shows the SQL behind every answer. Asked what share of incidents had customer impact, the model said 100%. The query showed why: the filter that picked the impacted incidents also shrank the total. The right answer is 34.7%.</p>
+      <p>Page by Voice checks every tool call against the page's own controls. With 30 tools, the model alone got 9 of 16 requests right; with the page's checks and one retry, 13. In Outage at 3 A.M., a rules engine owns the facts and the model only tells the story.</p>
+      <div class="check">Check it:
+        <a style="--accent: var(--data)" href="ask-your-data/ask-your-data.html">Ask Your Data</a>
+        <a style="--accent: var(--voice)" href="page-by-voice/page-by-voice.html">Page by Voice</a>
+        <a style="--accent: var(--outage)" href="outage-adventure/outage-adventure.html">Outage at 3 A.M.</a>
+      </div>
+    </li>
+
+    <li class="lesson">
+      <h2>Check between the steps, not only at the end</h2>
+      <p>In AI Telephone, <q>The deploy is blocked until Thursday</q> became <q>The deployment has been successfully initiated</q> over four relays. The first relay heard <q>flying</q> for <q>blocked</q>. Every later step did its job well, on an input that was already wrong.</p>
+      <p>A checkpoint after each relay, comparing it with the original, stops that chain at relay 1.</p>
+      <div class="check">Check it:
+        <a style="--accent: var(--phone)" href="ai-telephone/ai-telephone.html">AI Telephone, with the checkpoint on</a>
+      </div>
+    </li>
+
+    <li class="lesson">
+      <h2>Know which question your model answers</h2>
+      <p>Similarity tells you two sentences are about the same thing, not whether they agree. It rated <q>The deploy is NOT blocked</q> a 0.97 match for the original, and a faithful paraphrase 0.64. On ten labelled rewrites it got 5 right at any threshold. A 90 MB contradiction model got 9.</p>
+      <p>The contradiction model has the opposite blind spot: given two unrelated sentences, it often says <q>contradiction</q> with near certainty. In Rubber Duck it raised 27 false alarms in a four-minute talk, until a similarity step in front of it passed on only sentences about the same topic. Then it raised 1.</p>
+      <p>Neither is a language model. The best checks in these apps are classifiers under 100 MB, each answering one narrow question.</p>
+      <div class="check">Check it:
+        <a style="--accent: var(--phone)" href="ai-telephone/ai-telephone.html">AI Telephone's test bench</a>
+        <a style="--accent: var(--duck)" href="rubber-duck/rubber-duck.html">Rubber Duck, with the topic gate at 0</a>
+      </div>
+    </li>
+
+    <li class="lesson">
+      <h2>Look at the probabilities, not just the words</h2>
+      <p>Nervous Narrator said Canada's 14th prime minister was Justin Trudeau. It was Lester B. Pearson. When the model picked <q>Justin</q>, it gave it a 9% probability, with Stephen, John and Dalton close behind. A low probability doesn't prove a word is wrong, but it's something to look at that a confident sentence hides.</p>
+      <p>In AI Debate Club, the judge gave one side 67%, and 33% once the labels were swapped. It seemed to prefer a label, not an argument. Ask a model judge both ways before trusting it.</p>
+      <div class="check">Check it:
+        <a style="--accent: var(--narrator)" href="nervous-narrator/nervous-narrator.html">Nervous Narrator</a>
+        <a style="--accent: var(--debate)" href="debate-club/debate-club.html">AI Debate Club</a>
+      </div>
+    </li>
+
+    <li class="lesson">
+      <h2>Test on examples you didn't tune on</h2>
+      <p>Rubber Duck caught 4 of the 5 contradictions planted in the talk it was tuned on. On 24 pairs from a different design, written separately, it caught 6 of 12, with no false alarms. The second number is the one to quote.</p>
+      <p>The same goes for hardware: one laptop isn't a test. How Fast Is Your Laptop? runs a fixed prompt and compares your answer with a reference machine's.</p>
+      <div class="check">Check it:
+        <a style="--accent: var(--duck)" href="rubber-duck/rubber-duck.html">Rubber Duck's test bench</a>
+        <a style="--accent: var(--bench)" href="laptop-bench/laptop-bench.html">How Fast Is Your Laptop?</a>
+      </div>
+    </li>
+
+    <li class="lesson">
+      <h2>When answers change, look underneath the model</h2>
+      <p>The same model and prompt, always picking the top token, gave different answers on repeat runs. A WebGPU bug in the runtime caused it, and an upgrade fixed it.</p>
+      <p>Later, the CPU seemed to answer differently from the GPU. It didn't: with the same model file, both wrote the same 128 tokens. The apps had been loading a different compressed file on each. And the GPU's usual <q>faster</q> file sent Qwen2.5 0.5B into <q>long long long…</q> from the first word, with no error. Only comparing against a reference caught it.</p>
+      <div class="check">Check it:
+        <a style="--accent: var(--bench)" href="laptop-bench/laptop-bench.html">How Fast Is Your Laptop?</a>
+      </div>
+    </li>
+  </ol>
+
+  <section class="next" aria-label="What's next">
+    <h2>What's next</h2>
+    <p>Ideas we haven't built yet, such as a local filter that strips private details before you paste text into a cloud AI, are in the <a href="ideas.html">ideas list</a>, with notes on how each would work.</p>
+  </section>
+
+  <footer>Nothing you type or say in these apps leaves your computer. Each is a single HTML file with a <code>PROMPT.md</code> that rebuilds it. <a href="index.html">Back to all ten apps</a>.</footer>
+</div>
+</body>
+</html>
