@@ -1,0 +1,30 @@
+schema_version = 1
+output = "demo-final.mp4"
+
+[[part]]
+card = "Ask a spreadsheet a question. A small AI writes the SQL, in your browser tab."
+duration = 2.6
+
+[[part]]
+take = 0
+start = 0
+through = "open"
+
+[[part]]
+take = 0
+start = "load"
+through = "load"
+speed = 40
+label = "Download sped up 40x"
+
+[[part]]
+take = 0
+start = "ask"
+end = "end"
+
+[[part]]
+card = "The numbers come from your data. The SQL shows how. Nothing leaves your computer."
+duration = 2.8
+
+[[export]]
+preset = "x"

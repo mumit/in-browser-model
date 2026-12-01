@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "config": "local source b70bbf9bed86",
+  "steps": [
+    {
+      "step": "web /Users/[user]/Development/AI/in-browser-model/demos/ask-your-data/storyboard.toml",
+      "ok": true,
+      "seconds": 1168.9
+    },
+    {
+      "step": "edit /Users/[user]/Development/AI/in-browser-model/demos/ask-your-data/edit.toml",
+      "ok": true,
+      "seconds": 31.7
+    }
+  ],
+  "ok": true,
+  "unchecked": 48,
+  "flagged": 4,
+  "kept": [],
+  "scan_status": "completed",
+  "review_status": "completed",
+  "errors": [],
+  "inputs": {
+    "config_sha256": "c813d4eaf3fb6644b1dc266daa7a3e8ae861056b1c2d1f69ba2ea02d4ad6b29d",
+    "reshoot": "0.3.15",
+    "stories": [
+      {
+        "sha256": "92d98333c2dc083277038f458ba9bf921121e422420c047dfc820dcf80c66224",
+        "kind": "web"
+      }
+    ],
+    "render_state": {
+      "schema_version": 1,
+      "sha256": "5807899b7217442fe125e6cd92de99e0640cd862927cd739d7b364beae8e2c11",
+      "files": [
+        {
+          "key": "project",
+          "kind": "project",
+          "path": "reshoot.toml",
+          "sha256": "c813d4eaf3fb6644b1dc266daa7a3e8ae861056b1c2d1f69ba2ea02d4ad6b29d"
+        },
+        {
+          "key": "take:0",
+          "kind": "story",
+          "path": "storyboard.toml",
+          "sha256": "92d98333c2dc083277038f458ba9bf921121e422420c047dfc820dcf80c66224"
+        },
+        {
+          "key": "edit",
+          "kind": "edit",
+          "path": "edit.toml",
+          "sha256": "d12d1da2cca29b2630880877e5d19e268ca878b3c43e38710bd894aa58b47685"
+        }
+      ]
+    },
+    "capture_state": {
+      "schema_version": 1,
+      "sha256": "5807899b7217442fe125e6cd92de99e0640cd862927cd739d7b364beae8e2c11",
+      "files": [
+        {
+          "key": "project",
+          "kind": "project",
+          "path": "reshoot.toml",
+          "sha256": "c813d4eaf3fb6644b1dc266daa7a3e8ae861056b1c2d1f69ba2ea02d4ad6b29d"
+        },
+        {
+          "key": "take:0",
+          "kind": "story",
+          "path": "storyboard.toml",
+          "sha256": "92d98333c2dc083277038f458ba9bf921121e422420c047dfc820dcf80c66224"
+        },
+        {
+          "key": "edit",
+          "kind": "edit",
+          "path": "edit.toml",
+          "sha256": "d12d1da2cca29b2630880877e5d19e268ca878b3c43e38710bd894aa58b47685"
+        }
+      ]
+    },
+    "fixtures": [],
+    "recording_config_sha256": "6e7b7fdd4e5168edd6c71953e5c8785e64375d3883f6864a89cc2c40a6196908",
+    "edit_sha256": "d12d1da2cca29b2630880877e5d19e268ca878b3c43e38710bd894aa58b47685",
+    "tracked_diff_sha256": "f921dbbf6ca148746d44938a8d4ab7ee78327190a8fbee96d63058372f87ba0b",
+    "commit": "a34859059864cf2fb58a7bb37725e47da331cd6d",
+    "dirty": true,
+    "dirty_index_sha256": "2a571a7d9678f3b85cda837c776251ce9a86a3eac01fdf5a8a0b67750fec306c"
+  },
+  "id": "494d6bc9d8594a58b04204b647830f09",
+  "exports": {},
+  "mode": "final",
+  "review": "/Users/mumitkhan/Development/AI/in-browser-model/demos/ask-your-data/takes/runs/494d6bc9d8594a58b04204b647830f09/review",
+  "seconds": 1224.0,
+  "finished_at": "2026-12-01T02:15:01.174253+00:00",
+  "files": [
+    {
+      "path": "takes/demo.take.json",
+      "sha256": "aa6980a0def415a5e04781d148a681fa87c7309fb16356f2b8eeaeab53f7d107"
+    },
+    {
+      "path": "takes/demo.evidence/wrong.png",
+      "sha256": "31215956e3d223e4aafe3937a781e06e29841b7ea9bbf8987b2a9a4a79f12b68"
+    },
+    {
+      "path": "takes/demo.evidence/load.png",
+      "sha256": "15d47bae0a1b6b53bd9f6a46113125438492ae5af37910182779b302654723ab"
+    },
+    {
+      "path": "takes/demo.evidence/ask.png",
+      "sha256": "c2c262d712240d37343adace156c0dc6497358b003eed2b8c3f52ecd0b001810"
+    },
+    {
+      "path": "takes/demo.evidence/gallery.png",
+      "sha256": "68da54121e227cf651b02a77946b79674eae2cfa813686b3cb82e5bac2900e98"
+    },
+    {
+      "path": "takes/demo.evidence/chart.png",
+      "sha256": "ea79ef6418c286de331a19b667b4455980d6b04b0790145419af187028e9bb01"
+    },
+    {
+      "path": "takes/demo.evidence/end.png",
+      "sha256": "77fbb4059fe83f5e3519d9a3b9e911ed117751547e696e0e177b5295d61f16cb"
+    },
+    {
+      "path": "takes/demo.evidence/fix.png",
+      "sha256": "77fbb4059fe83f5e3519d9a3b9e911ed117751547e696e0e177b5295d61f16cb"
+    },
+    {
+      "path": "takes/demo.evidence/switch.png",
+      "sha256": "9eb53be33b8edbedbd08ba7d8edf552a047f639b93603ac08d79a0adf2d77445"
+    },
+    {
+      "path": "takes/demo.evidence/open.png",
+      "sha256": "9a253cde875bf46011ac4a5feb3f3acc0d0da7c3809745bb4350f694fbd515c2"
+    }
+  ],
+  "expectations_status": "passed",
+  "expectations_count": 9,
+  "record": true
+}

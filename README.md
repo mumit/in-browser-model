@@ -16,7 +16,7 @@ Seven small apps and games that run AI models entirely in the browser (WebGPU, w
 
 ![All six apps running in the browser: a debate verdict, a model unsure of a name, a narrator checked against the facts, a prompt golf albatross, a telephone chain that flips the meaning, and slides that follow speech](docs/demo/teaser/teaser-readme.gif)
 
-The payoff moment of each app, recorded in real time. Full demos: [Prompt Golf](docs/demo/prompt-golf/demo-final.mp4) · [Nervous Narrator](docs/demo/nervous-narrator/demo-final.mp4) · [Slides That Follow You](docs/demo/follow-slides/demo-final.mp4) · [AI Telephone](docs/demo/ai-telephone/demo-final.mp4) · [Outage at 3 A.M.](docs/demo/outage-adventure/demo-final.mp4) · [AI Debate Club](docs/demo/debate-club/demo-final.mp4) ([GIF](docs/demo/debate-club/demo-final-readme.gif)). The recording sources are in `demos/`; re-record one with [reshoot](https://github.com/mumit/reshoot), for example `reshoot run demos/prompt-golf/reshoot.toml`.
+The payoff moment of the first six apps, recorded in real time. Full demos: [Prompt Golf](docs/demo/prompt-golf/demo-final.mp4) · [Nervous Narrator](docs/demo/nervous-narrator/demo-final.mp4) · [Slides That Follow You](docs/demo/follow-slides/demo-final.mp4) · [AI Telephone](docs/demo/ai-telephone/demo-final.mp4) · [Outage at 3 A.M.](docs/demo/outage-adventure/demo-final.mp4) · [AI Debate Club](docs/demo/debate-club/demo-final.mp4) ([GIF](docs/demo/debate-club/demo-final-readme.gif)) · [Ask Your Data](docs/demo/ask-your-data/demo-final.mp4). The recording sources are in `demos/`; re-record one with [reshoot](https://github.com/mumit/reshoot), for example `reshoot run demos/prompt-golf/reshoot.toml`.
 
 ## Run locally
 
@@ -40,7 +40,7 @@ python3 -m http.server 8000
 - **Browser:** recent Chrome or Edge on a laptop. Without WebGPU, models run on the CPU, single-threaded on GitHub Pages because it can't set cross-origin isolation headers.
 - **Networks:** corporate networks may block `huggingface.co` or `cdn.jsdelivr.net`.
 - **Storage:** scores, settings and cached models live only in each viewer's browser.
-- **Status:** All seven apps run end to end in Chrome on WebGPU; the recorded demos above show the first six (Ask Your Data doesn't have one yet). The demos use typed input, so speaking into the microphone has had less testing than typing. On the CPU fallback, models run 3–4 times slower and can give different answers.
+- **Status:** All seven apps run end to end in Chrome on WebGPU; the recorded demos above show each one. The demos use typed input, so speaking into the microphone has had less testing than typing. On the CPU fallback, models run 3–4 times slower and can give different answers.
 - **Downloads:** dropped connections retry the same file automatically (up to 3 times) instead of switching to a bigger model format.
 
 ## License

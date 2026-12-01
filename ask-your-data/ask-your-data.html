@@ -90,7 +90,7 @@ body.dragging .drop { border-color: var(--data); background: color-mix(in srgb, 
 
 /* Answers */
 #answers { display: grid; gap: 16px; }
-.answer { display: grid; gap: 12px; padding: 16px; }
+.answer { display: grid; gap: 12px; padding: 16px; scroll-margin-top: 12px; }
 .answer.busy { border-color: color-mix(in srgb, var(--data) 50%, var(--line)); }
 .q { font: 700 19px/1.3 var(--display); margin: 0; overflow-wrap: anywhere; }
 .q::before { content: "“"; color: var(--data); } .q::after { content: "”"; color: var(--data); }
@@ -167,6 +167,7 @@ details ul { padding-left: 18px; margin: 8px 0 0; display: grid; gap: 6px; }
             <select id="dataset">
               <option value="signups">Sample: app signups</option>
               <option value="incidents">Sample: on-call incidents</option>
+              <option value="coffee">Sample: office coffee log</option>
               <option value="file" disabled>Your CSV</option>
             </select>
           </div>
@@ -293,6 +294,47 @@ function incidentsCSV() {
   }
   return rows.join("\n");
 }
+// Patterns to find: Monday-morning rush; the 3rd-floor machine is out of order for the week of March 16, so the
+// kitchen queue spikes; release days (the last Thursday of each month) bring more cups and extra shots; the Data
+// team loves flat whites; Robin only drinks decaf after 4 p.m.
+function coffeeCSV() {
+  const r = rng(2026), rows = ["cup_id,brewed_at,person,team,drink,size,extra_shot,machine,minutes_in_queue"];
+  const people = { Priya: "Platform", Sam: "Platform", Alex: "Data", Jordan: "Data", Morgan: "Design", Chen: "Design", Robin: "Sales", Taylor: "Sales", Casey: "Support", Riley: "Support" };
+  const hours = { 7: 3, 8: 10, 9: 14, 10: 9, 11: 5, 12: 4, 13: 8, 14: 7, 15: 6, 16: 4, 17: 2 };
+  const pad = n => String(n).padStart(2, "0");
+  const brokenFrom = Date.UTC(2026, 2, 16), brokenTo = Date.UTC(2026, 2, 21);
+  let id = 1;
+  for (let d = 4; d < DAYS; d++) { // from Monday, January 5
+    const t = START + d * 864e5, day = new Date(t), dow = day.getUTCDay();
+    if (dow === 0 || dow === 6) continue;
+    const nextWeek = new Date(t + 7 * 864e5), release = dow === 4 && nextWeek.getUTCMonth() !== day.getUTCMonth();
+    const broken = t >= brokenFrom && t < brokenTo;
+    const cups = [];
+    for (const [person, team] of Object.entries(people)) {
+      const n = Math.floor(r() * 3) + 1 + (dow === 1 && r() < 0.5 ? 1 : 0) + (release ? 1 + Math.floor(r() * 2) : 0) + (team === "Sales" && r() < 0.5 ? 1 : 0);
+      for (let i = 0; i < n; i++) {
+        let hour = +pick(r, dow === 1 ? { ...hours, 8: 14, 9: 22 } : hours);
+        const min = Math.floor(r() * 60);
+        let drink = pick(r, team === "Data" ? { Espresso: 10, Americano: 12, Latte: 14, "Flat white": 40, Cappuccino: 10, Decaf: 4, "Hot chocolate": 2 }
+          : team === "Support" ? { Espresso: 8, Americano: 18, Latte: 22, "Flat white": 12, Cappuccino: 16, Decaf: 6, "Hot chocolate": 14 }
+          : { Espresso: 16, Americano: 22, Latte: 22, "Flat white": 14, Cappuccino: 14, Decaf: 6, "Hot chocolate": 4 });
+        if (person === "Robin") drink = hour >= 16 ? "Decaf" : drink === "Decaf" ? "Americano" : drink;
+        const size = drink === "Espresso" ? "Small" : pick(r, { Small: 25, Medium: 50, Large: 25 });
+        const extra = drink !== "Decaf" && drink !== "Hot chocolate" && r() < (release ? 0.55 : 0.15);
+        const machine = broken ? "Kitchen" : pick(r, ["Platform", "Data"].includes(team) ? { "3rd floor": 70, Kitchen: 30 } : { "3rd floor": 25, Kitchen: 75 });
+        const rush = hour >= 8 && hour <= 9 ? 2.2 : hour === 13 ? 1.5 : 0.6;
+        const queue = Math.max(0, Math.round(rush * (0.5 + r() * 1.5) * (broken ? 3 : 1) * (dow === 1 ? 1.4 : 1)));
+        cups.push([t + (hour * 60 + min) * 6e4 + Math.floor(r() * 60) * 1e3, person, team, drink, size, extra, machine, queue]);
+      }
+    }
+    cups.sort((a, b) => a[0] - b[0]);
+    for (const c of cups) {
+      const dt = new Date(c[0]);
+      rows.push([id++, `${iso(dt)} ${pad(dt.getUTCHours())}:${pad(dt.getUTCMinutes())}:${pad(dt.getUTCSeconds())}`, ...c.slice(1)].join(","));
+    }
+  }
+  return rows.join("\n");
+}
 const SAMPLES = {
   signups: { table: "signups", file: "signups.csv", make: signupsCSV, title: "App signups",
     easy: ["How many signups were there in total?", "Signups by city last week, top five", "Which channel brought in the most Team plan revenue?", "Signups per month"],
@@ -300,6 +342,9 @@ const SAMPLES = {
   incidents: { table: "incidents", file: "incidents.csv", make: incidentsCSV, title: "On-call incidents",
     easy: ["Which service had the most SEV-1 incidents?", "Average minutes to resolve by severity", "Which day of the week has the most deploy incidents?", "Who resolved incidents fastest on average?"],
     hard: ["What percentage of incidents had customer impact?", "How many incidents happened before 9 a.m. or after 6 p.m.?"] },
+  coffee: { table: "coffee", file: "coffee.csv", make: coffeeCSV, title: "Office coffee log",
+    easy: ["Who drinks the most espresso?", "Busiest hour on Mondays", "Most popular drink on the Data team", "Which team drinks the most coffee?"],
+    hard: ["Which week had the longest average queue?", "How many decafs did Robin have after 4 p.m.?"] },
 };
 
 // ================= DuckDB (loads with the page; ~7 MB, no model needed) =================
@@ -529,6 +574,7 @@ async function ask(question) {
   busy = true; $("askBtn").disabled = true;
   const card = newCard(question, false);
   card.el.classList.add("busy");
+  card.el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   const log = { question, tries: [] };
   try {
     let prior = null, res = null, sql = "";
@@ -619,11 +665,12 @@ function renderResult(el, res, dsRows) {
   if (rows.length === 1 && fields.length === 1) {
     out.innerHTML = `<div class="big"><b></b><span></span></div>`;
     out.querySelector("b").textContent = fmtCell(rows[0][0], fields[0]); out.querySelector("span").textContent = fields[0].name;
-  } else if (rows.length === 1 && fields.length === 2 && numIdx >= 0 && fields[1 - numIdx].kind !== "num") {
-    const li = 1 - numIdx;
+  } else if (rows.length === 1 && fields.length === 2 && numIdx >= 0 && (fields[1 - numIdx].kind !== "num" || fields[1].kind === "num")) {
+    // One row of a label and a number. When both are numbers (hour 9, 182 cups), the first is the label.
+    const li = fields[1 - numIdx].kind !== "num" ? 1 - numIdx : 0, ni = 1 - li;
     out.innerHTML = `<div class="big"><b class="label"></b><span></span></div>`;
     out.querySelector("b").textContent = fmtCell(rows[0][li], fields[li]);
-    out.querySelector("span").textContent = `${fields[numIdx].name}: ${fmtCell(rows[0][numIdx], fields[numIdx])}`;
+    out.querySelector("span").textContent = `${fields[li].name} · ${fields[ni].name}: ${fmtCell(rows[0][ni], fields[ni])}`;
   } else {
     const viz = chart(fields, rows, out.clientWidth);
     if (viz) { const holder = document.createElement("div"); holder.innerHTML = viz; out.appendChild(holder); if (viz.startsWith("<svg")) lineCharts.push({ holder, fields, rows, w: out.clientWidth }); }
@@ -658,7 +705,7 @@ function chart(fields, rows, width) {
     const x = i => L + i * (W - L - R) / (rows.length - 1), y = v => Tp + (H - Tp - B) * (1 - (v - min) / span);
     const pts = rows.map((r, i) => `${x(i).toFixed(1)},${y(r[vi]).toFixed(1)}`).join(" ");
     const every = Math.ceil(rows.length / Math.max(2, Math.floor((W - L - R) / 86)));
-    const ticks = rows.map((r, i) => i % every === 0 || i === rows.length - 1 ? `<text x="${x(i)}" y="${H - 8}" text-anchor="${i === 0 ? "start" : i === rows.length - 1 ? "end" : "middle"}" ${mono}>${esc(lab(r))}</text>` : "").join("");
+    const last = rows.length - 1, ticks = rows.map((r, i) => (i % every === 0 && last - i >= every * 0.7) || i === last ? `<text x="${x(i)}" y="${H - 8}" text-anchor="${i === 0 ? "start" : i === rows.length - 1 ? "end" : "middle"}" ${mono}>${esc(lab(r))}</text>` : "").join("");
     return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Line chart of ${esc(fields[vi].name)} by ${esc(fields[li].name)}">
       <line x1="${L}" y1="${y(min)}" x2="${W - R}" y2="${y(min)}" stroke="var(--line)"/><line x1="${L}" y1="${y(max)}" x2="${W - R}" y2="${y(max)}" stroke="var(--line)" stroke-dasharray="3 4"/>
       <text x="${L - 8}" y="${y(max) + 4}" text-anchor="end" ${mono}>${esc(fmtNum(max))}</text><text x="${L - 8}" y="${y(min) + 4}" text-anchor="end" ${mono}>${esc(fmtNum(min))}</text>

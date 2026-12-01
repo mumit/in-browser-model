@@ -1,0 +1,138 @@
+schema_version = 1
+id = "ask-your-data"
+url = "http://127.0.0.1:8777/"
+size = "1024x576@2"
+timeout = 1200
+
+[caption]
+position = "bottom"
+margin = 0.03
+
+[[beat]]
+id = "gallery"
+purpose = "Start on the app gallery"
+caption = "A gallery of in-browser AI apps"
+hold = 2
+[[beat.expect]]
+type = "text"
+target = {css = "h1"}
+contains = "In-Browser Model Lab"
+
+[[beat]]
+id = "open"
+purpose = "Open Ask Your Data from the gallery"
+caption = "Open Ask Your Data"
+hold = 1.2
+[[beat.action]]
+type = "click"
+target = {css = "a.open[href='ask-your-data/ask-your-data.html']"}
+[[beat.expect]]
+type = "url"
+contains = "ask-your-data/ask-your-data.html"
+[[beat.expect]]
+type = "text"
+target = {css = "#dsname"}
+contains = "App signups"
+
+[[beat]]
+id = "load"
+purpose = "Qwen2.5-Coder 1.5B loads in the tab"
+caption = "Load a 1.5B coding model into the tab (1.3 GB, downloads once)"
+hold = 1
+[[beat.action]]
+type = "click"
+target = {css = "#load"}
+[[beat.expect]]
+type = "text"
+target = {css = "#status"}
+contains = "Ready"
+timeout = 900000
+
+[[beat]]
+id = "ask"
+purpose = "A question it gets right: the model writes the SQL"
+caption = "Ask in plain English. The model writes the SQL."
+hold = 0.6
+[[beat.action]]
+type = "type"
+target = {css = "#q"}
+text = "Signups by city last week, top five"
+[[beat.action]]
+type = "click"
+target = {css = "#askBtn"}
+[[beat.expect]]
+type = "text"
+target = {css = "#answers > .answer:first-child .prov"}
+contains = "From the query above"
+timeout = 120000
+
+[[beat]]
+id = "chart"
+purpose = "DuckDB runs the query in the tab and draws the answer"
+caption = "DuckDB runs it on the data, right here in the tab"
+hold = 3
+[[beat.action]]
+type = "scroll"
+dy = 150
+[[beat.expect]]
+type = "text"
+target = {css = "#answers > .answer:first-child .bars"}
+contains = "Montreal"
+
+[[beat]]
+id = "switch"
+purpose = "Switch to the on-call incidents sample"
+caption = "Now some on-call incidents"
+hold = 1
+[[beat.action]]
+type = "select"
+target = {css = "#dataset"}
+option = "incidents"
+[[beat.expect]]
+type = "text"
+target = {css = "#dsname"}
+contains = "On-call incidents"
+
+[[beat]]
+id = "wrong"
+purpose = "A question it gets wrong: 100%, because the filter shrank the total"
+caption = "Real numbers, wrong question: the filter shrank the total too"
+hold = 3.6
+[[beat.action]]
+type = "type"
+target = {css = "#q"}
+text = "What percentage of incidents had customer impact?"
+clear = true
+[[beat.action]]
+type = "click"
+target = {css = "#askBtn"}
+[[beat.expect]]
+type = "text"
+target = {css = "#answers > .answer:first-child .big b"}
+contains = "100"
+timeout = 120000
+
+[[beat]]
+id = "fix"
+purpose = "The SQL is on screen, so fix it by hand: 34.7"
+caption = "The SQL is right there, so fix it: 34.7%"
+hold = 3.4
+[[beat.action]]
+type = "click"
+target = {css = "#answers > .answer:first-child .edit"}
+[[beat.action]]
+type = "type"
+target = {css = "#answers > .answer:first-child textarea.sql"}
+text = "SELECT ROUND(100 * AVG(customer_impact::INT), 1) AS pct FROM incidents"
+clear = true
+[[beat.action]]
+type = "click"
+target = {css = "#answers > .answer:first-child .run"}
+[[beat.expect]]
+type = "text"
+target = {css = "#answers > .answer:first-child .big b"}
+contains = "34.7"
+
+[[beat]]
+id = "end"
+hold = 0.5

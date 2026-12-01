@@ -1,0 +1,40 @@
+1
+00:00:02,620 --> 00:00:04,745
+A gallery of in-browser AI apps
+
+2
+00:00:04,745 --> 00:00:08,916
+Open Ask Your Data
+
+3
+00:00:08,916 --> 00:00:08,916
+Open Ask Your Data
+
+4
+00:00:08,916 --> 00:00:26,047
+Load a 1.5B coding model into the tab (1.3 GB, downloads once)
+
+5
+00:00:26,047 --> 00:00:26,051
+Load a 1.5B coding model into the tab (1.3 GB, downloads once)
+
+6
+00:00:26,051 --> 00:00:35,688
+Ask in plain English. The model writes the SQL.
+
+7
+00:00:35,688 --> 00:00:39,186
+DuckDB runs it on the data, right here in the tab
+
+8
+00:00:39,186 --> 00:00:41,194
+Now some on-call incidents
+
+9
+00:00:41,194 --> 00:00:54,228
+Real numbers, wrong question: the filter shrank the total too
+
+10
+00:00:54,228 --> 00:01:06,614
+The SQL is right there, so fix it: 34.7%
+

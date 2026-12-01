@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "run_id": "494d6bc9d8594a58b04204b647830f09",
+  "binding": "c50d50a226fc826d90c2c784bc5b277c399ce64043d0e6d12e14cc81535a7d8d",
+  "decisions": {
+    "ask-your-data/ask": "accepted",
+    "ask-your-data/chart": "accepted",
+    "ask-your-data/end": "accepted",
+    "ask-your-data/fix": "accepted",
+    "ask-your-data/gallery": "accepted",
+    "ask-your-data/load": "accepted",
+    "ask-your-data/open": "accepted",
+    "ask-your-data/switch": "accepted",
+    "ask-your-data/wrong": "accepted",
+    "finding/1-1": "accepted",
+    "finding/1-2": "accepted",
+    "finding/1-3": "accepted",
+    "finding/1-4": "accepted",
+    "video": "accepted"
+  },
+  "recorded_by": "reshoot accept",
+  "recorded_at": "2026-12-01T02:23:26+00:00"
+}
