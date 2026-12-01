@@ -1,0 +1,76 @@
+1
+00:00:02,826 --> 00:00:04,955
+A gallery of in-browser AI apps
+
+2
+00:00:04,955 --> 00:00:08,725
+A rubber duck that interrupts when you contradict yourself
+
+3
+00:00:08,725 --> 00:00:08,725
+A rubber duck that interrupts when you contradict yourself
+
+4
+00:00:09,368 --> 00:00:11,618
+Two small models, no chatbot. Now a 4-minute design walkthrough.
+
+5
+00:00:11,618 --> 00:00:11,619
+Two small models, no chatbot. Now a 4-minute design walkthrough.
+
+6
+00:00:20,664 --> 00:00:23,500
+Quiet for 12 sentences. Then: hand-waving.
+
+7
+00:00:23,500 --> 00:00:23,510
+Quiet for 12 sentences. Then: hand-waving.
+
+8
+00:00:30,430 --> 00:00:33,277
+Two things you said can’t both be true
+
+9
+00:00:33,277 --> 00:00:33,323
+Two things you said can’t both be true
+
+10
+00:00:35,233 --> 00:00:38,084
+Only pairs on the same topic are checked, both ways round
+
+11
+00:00:38,084 --> 00:00:38,085
+Only pairs on the same topic are checked, both ways round
+
+12
+00:00:42,579 --> 00:00:45,009
+It spoke 9 seconds ago, so it holds this one back
+
+13
+00:00:45,009 --> 00:00:45,020
+It spoke 9 seconds ago, so it holds this one back
+
+14
+00:00:48,934 --> 00:00:51,785
+4 of the 5 planted contradictions caught. It missed 5 MB vs 2 GB.
+
+15
+00:00:51,785 --> 00:00:51,785
+4 of the 5 planted contradictions caught. It missed 5 MB vs 2 GB.
+
+16
+00:00:56,067 --> 00:00:59,788
+Topic step off: every pair goes to the checker, and it sees contradictions everywhere
+
+17
+00:00:59,788 --> 00:01:05,106
+Topic step back on
+
+18
+00:01:05,106 --> 00:01:08,424
+The fair test: 24 pairs from a design it wasn’t tuned on
+
+19
+00:01:08,424 --> 00:01:12,945
+6 of 12 caught, no false alarms. The misses are split between the two steps.
+

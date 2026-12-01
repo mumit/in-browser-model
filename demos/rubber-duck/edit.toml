@@ -1,0 +1,96 @@
+schema_version = 1
+output = "demo-final.mp4"
+
+[[part]]
+card = "Rubber Duck: explain a design out loud. It interrupts only when you contradict yourself."
+duration = 2.8
+
+[[part]]
+take = 0
+start = 0
+through = "open"
+
+[[part]]
+take = 0
+start = "load"
+through = "load"
+speed = 10
+label = "Download sped up 10x"
+
+[[part]]
+take = 0
+start = "intro"
+through = "intro"
+
+[[part]]
+take = 0
+start = "play"
+through = "play"
+speed = 2
+label = "Sped up 2x"
+
+[[part]]
+take = 0
+start = "wave"
+through = "wave"
+
+[[part]]
+take = 0
+start = "w2"
+through = "w2"
+
+[[part]]
+take = 0
+start = "clash1"
+through = "clash1"
+
+[[part]]
+take = 0
+start = "w3"
+through = "w3"
+
+[[part]]
+take = 0
+start = "clash2"
+through = "clash2"
+
+[[part]]
+take = 0
+start = "w4"
+through = "w4"
+speed = 2
+label = "Sped up 2x"
+
+[[part]]
+take = 0
+start = "held"
+through = "held"
+
+[[part]]
+take = 0
+start = "w5"
+through = "w5"
+
+[[part]]
+take = 0
+start = "done"
+through = "done"
+
+[[part]]
+take = 0
+start = "nogate"
+through = "nogate"
+speed = 5
+label = "Sped up 5x"
+
+[[part]]
+take = 0
+start = "nogate2"
+end = "end"
+
+[[part]]
+card = "Two small models, every score shown, and a rule for when to stay quiet. Nothing leaves your computer."
+duration = 3
+
+[[export]]
+preset = "x"

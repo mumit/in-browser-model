@@ -18,7 +18,7 @@ Audience: AI/ML engineers, product managers and other technical folks.
 | 3 | Robot by voice | Game | Idea |
 | 4 | The Nervous Narrator | Experiment | Built: `nervous-narrator/` |
 | 5 | Any page, voice-controlled | Experiment | Built: `page-by-voice/` |
-| 6 | A rubber duck that interrupts | Experiment | Next (5th), redesigned |
+| 6 | A rubber duck that interrupts | Experiment | Built: `rubber-duck/` |
 | 7 | Slides that follow you | Tool | Built: `follow-slides/` |
 | 8 | Ask your data out loud | Tool | Built: `ask-your-data/` |
 | 9 | Voice sound designer | Tool | Idea |
@@ -40,7 +40,7 @@ Audience: AI/ML engineers, product managers and other technical folks.
 | 21 | Private image descriptions | Tool | Idea |
 | 22 | Built-in model vs. your own | Experiment | Idea |
 
-All eight built apps run end to end in Chrome; the recorded demos are in `docs/demo/`.
+All ten built apps run end to end in Chrome; the recorded demos are in `docs/demo/`.
 
 ## Next up
 
@@ -52,7 +52,7 @@ The theme for the next round, from the lessons post: how far can a small model g
 | ✓ | Telephone checkpoint (#17) | Stop the chain when the meaning drifts too far | Built. Similarity can't separate good relays from bad ones (5 of 10 on the bench at any threshold: "not blocked" scores 0.97); a 90 MB contradiction model gets 9 of 10. Both miss a tense change. |
 | ✓ | How fast is your laptop? (#18) | Run a fixed prompt and compare against a reference | Built. With the same q4 file, GPU and CPU wrote identical words on the reference machine (168 vs 8 tokens/s for SmolLM2). The GPU's "faster" q4f16 file matched for SmolLM2 but sent Qwen2.5 0.5B into a loop from token 1. |
 | ✓ | Any page, voice-controlled (#5) | Choose one of the page's own buttons or fields | Built. From 7 to 30 tools, accuracy on its own fell only slightly (11 → 9 of 16) but each request got 3.4× slower and the model made up more tools (0 → 5). The page's own checks plus one retry brought it to 13–14 of 16. |
-| 5 | A rubber duck that interrupts (#6) | Decide whether two statements contradict each other | Pairs the classifier gets wrong |
+| ✓ | A rubber duck that interrupts (#6) | Decide whether two statements contradict each other | Built. On 24 held-out pairs it catches 6 of 12 contradictions with no false alarms; the topic step drops 3 (“works without an account” vs “you have to sign up” scores only 0.37) and the checker misses 3 (“we keep ten percent of every tip”). Without the topic step, the checker raises 27 false alarms on a 26-sentence talk. |
 
 Why this order:
 
@@ -60,7 +60,7 @@ Why this order:
 - #8 is the most useful, small models handle it, and typed questions make it easy to record.
 - #17 is small and answers the lessons post's own question: where do you check what passes between models?
 - #18 comes from the lesson that one laptop isn't enough of a test, and invites people to reply with their results.
-- #6 waits for the redesign below, which doesn't rely on a small LLM to spot contradictions.
+- #6 came last because it needed the redesign below, which doesn't rely on a small LLM to spot contradictions.
 
 Ideas suggested in replies to the posts can jump the queue: build a small version and credit the person who suggested it.
 
@@ -212,6 +212,8 @@ Ideas suggested in replies to the posts can jump the queue: build a small versio
 **Risks:** A small model may miss real contradictions or flag false ones. That needs tuning.
 
 **Redesign:** Don't ask a 0.5–1.5B LLM to review a long transcript. Pull out short claims as you talk, embed them, and run a small contradiction classifier (an NLI cross-encoder) on pairs about the same topic. That's a well-defined job, and "the right small model isn't always an LLM" is a lesson in itself.
+
+**What we found building it:** the contradiction checker (DeBERTa-v3 xsmall, ~90 MB, fine-tuned for natural-language inference) is only usable behind a topic step. Given two unrelated sentences from the same talk ("deleted notes stay in the trash for thirty days" and "the cache is shared by everyone"), it says "contradiction" with near certainty, because it was trained on pairs about the same scene: with every pair of a 26-sentence talk checked, it raised 27 false alarms; with MiniLM similarity ≥ 0.4 first, it raised 1 and caught 4 of 5 planted contradictions. Scoring each pair in both orders and keeping the lower helps, because a refinement ("each user's cache is cleared when they log out") often scores high one way only. The fair test is 24 held-out pairs from a different design: 6 of 12 contradictions caught, 0 false alarms, with the misses split evenly between the topic step (similarity too low: "receipts are sent by email" vs "we don't collect email addresses") and the checker. The larger DeBERTa-v3 small (fp16, ~280 MB) caught all 5 in the talk but scored the same on the held-out pairs, with one more false alarm; DeBERTa-v3 base in int8 said "neutral" to everything, and three other browser-ready NLI models (RoBERTa base, ModernBERT base, DistilBERT) caught 2 to 5 of the 12. The int8 version of the small model was much worse than fp16, so quantization matters. Deciding *when to speak* needed its own rule: a hand-wave must not hold back a contradiction that follows a few seconds later. Whisper's 5-second chunks join sentences with commas, so long run-ons are split at commas that start a new clause.
 
 ---
 

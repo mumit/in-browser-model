@@ -1,0 +1,258 @@
+schema_version = 1
+id = "rubber-duck"
+url = "http://127.0.0.1:8777/"
+size = "1280x720@2"
+timeout = 1200
+
+[caption]
+position = "top"
+margin = 0.03
+
+[[beat]]
+id = "gallery"
+purpose = "Start on the app gallery"
+caption = "A gallery of in-browser AI apps"
+hold = 2
+[[beat.expect]]
+type = "text"
+target = {css = "h1"}
+contains = "In-Browser Model Lab"
+
+[[beat]]
+id = "open"
+purpose = "Open Rubber Duck: explain a design, it interrupts on contradictions"
+caption = "A rubber duck that interrupts when you contradict yourself"
+hold = 2.6
+[[beat.action]]
+type = "click"
+target = {css = "a.open[href='rubber-duck/rubber-duck.html']"}
+[[beat.expect]]
+type = "text"
+target = {css = "#status"}
+contains = "Not loaded"
+
+[[beat]]
+id = "load"
+purpose = "Load MiniLM and the DeBERTa-v3 xsmall contradiction checker"
+hold = 1.2
+[[beat.action]]
+type = "click"
+target = {css = "#load"}
+[[beat.expect]]
+type = "text"
+target = {css = "#status"}
+contains = "Ready"
+timeout = 600000
+
+[[beat]]
+id = "intro"
+purpose = "Introduce the sample talk"
+caption = "Two small models, no chatbot. Now a 4-minute design walkthrough."
+hold = 2.2
+[[beat.expect]]
+type = "text"
+target = {css = "#status"}
+contains = "Ready"
+
+[[beat]]
+id = "play"
+purpose = "Play the sample talk, a design walkthrough of offline sync"
+hold = 0
+[[beat.action]]
+type = "click"
+target = {css = "#play"}
+[[beat.expect]]
+type = "text"
+target = {css = "#bubble"}
+contains = "just get merged"
+timeout = 120000
+
+[[beat]]
+id = "wave"
+purpose = "First interruption: hand-waving"
+caption = "Quiet for 12 sentences. Then: hand-waving."
+hold = 2.8
+[[beat.expect]]
+type = "text"
+target = {css = "#bubble"}
+contains = "just get merged"
+
+[[beat]]
+id = "w2"
+purpose = "The talk goes on"
+hold = 0
+[[beat.expect]]
+type = "text"
+target = {css = "#bubble"}
+contains = "Each user gets their own cache"
+timeout = 120000
+
+[[beat]]
+id = "clash1"
+purpose = "First contradiction: per-user cache vs shared cache"
+caption = "Two things you said can’t both be true"
+hold = 2.8
+[[beat.expect]]
+type = "text"
+target = {css = "#bubble"}
+contains = "Each user gets their own cache"
+
+[[beat]]
+id = "w3"
+purpose = "The talk goes on"
+hold = 0
+[[beat.expect]]
+type = "text"
+target = {css = "#bubble"}
+contains = "saves your password"
+timeout = 120000
+
+[[beat]]
+id = "clash2"
+purpose = "Second contradiction: no stored passwords vs saved password"
+caption = "Only pairs on the same topic are checked, both ways round"
+hold = 2.8
+[[beat.expect]]
+type = "text"
+target = {css = "#bubble"}
+contains = "saves your password"
+
+[[beat]]
+id = "w4"
+purpose = "The talk goes on"
+hold = 0
+[[beat.expect]]
+type = "text"
+target = {css = "#transcript"}
+contains = "held back"
+timeout = 120000
+
+[[beat]]
+id = "held"
+purpose = "A contradiction held back because the duck spoke seconds earlier"
+caption = "It spoke 9 seconds ago, so it holds this one back"
+hold = 2.4
+[[beat.expect]]
+type = "text"
+target = {css = "#transcript"}
+contains = "held back"
+
+[[beat]]
+id = "w5"
+purpose = "The talk ends"
+hold = 0
+[[beat.expect]]
+type = "text"
+target = {css = "#play"}
+contains = "Play the sample talk"
+timeout = 120000
+
+[[beat]]
+id = "done"
+purpose = "Result: 4 of 5 planted contradictions caught"
+caption = "4 of the 5 planted contradictions caught. It missed 5 MB vs 2 GB."
+hold = 2.8
+[[beat.expect]]
+type = "text"
+target = {css = "#play"}
+contains = "Play the sample talk"
+
+[[beat]]
+id = "nogate"
+purpose = "Turn off the topic step: every pair goes to the checker"
+hold = 0
+[[beat.action]]
+type = "key"
+target = {css = "#gate"}
+key = "Home"
+[[beat.expect]]
+type = "text"
+target = {css = "#stats"}
+contains = "325 of 325"
+timeout = 300000
+
+[[beat]]
+id = "nogate2"
+purpose = "Unrelated pairs come back as contradictions"
+caption = "Topic step off: every pair goes to the checker, and it sees contradictions everywhere"
+hold = 3.6
+[[beat.expect]]
+type = "text"
+target = {css = "#stats"}
+contains = "325 of 325"
+
+[[beat]]
+id = "gate"
+purpose = "Put the topic step back at 0.40"
+caption = "Topic step back on"
+hold = 1
+[[beat.action]]
+type = "key"
+target = {css = "#gate"}
+key = "ArrowRight"
+[[beat.action]]
+type = "key"
+target = {css = "#gate"}
+key = "ArrowRight"
+[[beat.action]]
+type = "key"
+target = {css = "#gate"}
+key = "ArrowRight"
+[[beat.action]]
+type = "key"
+target = {css = "#gate"}
+key = "ArrowRight"
+[[beat.action]]
+type = "key"
+target = {css = "#gate"}
+key = "ArrowRight"
+[[beat.action]]
+type = "key"
+target = {css = "#gate"}
+key = "ArrowRight"
+[[beat.action]]
+type = "key"
+target = {css = "#gate"}
+key = "ArrowRight"
+[[beat.action]]
+type = "key"
+target = {css = "#gate"}
+key = "ArrowRight"
+[[beat.expect]]
+type = "text"
+target = {css = "#stats"}
+contains = "28 of 325"
+timeout = 120000
+
+[[beat]]
+id = "bench"
+purpose = "Run the fair test: held-out pairs from another design"
+caption = "The fair test: 24 pairs from a design it wasn’t tuned on"
+hold = 0
+[[beat.action]]
+type = "scroll"
+dy = 980
+[[beat.action]]
+type = "click"
+target = {css = "#benchRun"}
+[[beat.expect]]
+type = "text"
+target = {css = "#benchRows"}
+contains = "6 of 12"
+timeout = 300000
+
+[[beat]]
+id = "bench2"
+purpose = "The result: 6 of 12 caught, no false alarms"
+caption = "6 of 12 caught, no false alarms. The misses are split between the two steps."
+hold = 4
+[[beat.action]]
+type = "scroll"
+dy = 500
+[[beat.expect]]
+type = "visible"
+target = {css = "#benchWrap"}
+
+[[beat]]
+id = "end"
+hold = 0.5

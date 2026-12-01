@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "run_id": "ccc5d054d44a45ba8b20a00643c4c6a0",
+  "binding": "c365c10997ea5809f08759aa21d63efd5773a841e4370337a14ab5b80dd11097",
+  "decisions": {
+    "rubber-duck/bench": "accepted",
+    "rubber-duck/bench2": "accepted",
+    "rubber-duck/clash1": "accepted",
+    "rubber-duck/clash2": "accepted",
+    "rubber-duck/done": "accepted",
+    "rubber-duck/end": "accepted",
+    "rubber-duck/gallery": "accepted",
+    "rubber-duck/gate": "accepted",
+    "rubber-duck/held": "accepted",
+    "rubber-duck/intro": "accepted",
+    "rubber-duck/load": "accepted",
+    "rubber-duck/nogate": "accepted",
+    "rubber-duck/nogate2": "accepted",
+    "rubber-duck/open": "accepted",
+    "rubber-duck/play": "accepted",
+    "rubber-duck/w2": "accepted",
+    "rubber-duck/w3": "accepted",
+    "rubber-duck/w4": "accepted",
+    "rubber-duck/w5": "accepted",
+    "rubber-duck/wave": "accepted",
+    "video": "accepted"
+  },
+  "recorded_by": "reshoot accept",
+  "recorded_at": "2026-12-01T15:31:48+00:00"
+}

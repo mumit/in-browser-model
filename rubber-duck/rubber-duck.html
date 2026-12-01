@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rubber Duck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;800&family=Inter:wght@400;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: what you said on the left (one row per sentence), the duck on the right with what it would say, its settings and the test bench. */
+:root {
+  --bg: #f4f1e8;
+  --card: #ffffff;
+  --card2: #faf8f2;
+  --ink: #1d1a12;
+  --muted: #6a6352;
+  --line: #e2dccb;
+  --duck: #f2b705;
+  --duck-deep: #a86f00;
+  --duck-ink: #1d1400;
+  --beak: #f08c00;
+  --ok: #1c7c4a;
+  --warn: #a8660a;
+  --bad: #c2362f;
+  --clash-bg: #fde8e6;
+  --wave-bg: #fff1c9;
+  --display: "Sora", "Inter", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14120c; --card: #1d1a12; --card2: #242016; --ink: #efe9d8; --muted: #a9a08a; --line: #353024;
+    --duck: #ffc93c; --duck-deep: #ffc93c; --duck-ink: #1d1400; --beak: #ff9f2e; --ok: #4fcf8a; --warn: #f0b45c; --bad: #ff7a70;
+    --clash-bg: #3a1f1c; --wave-bg: #3a3014; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] { --bg: #14120c; --card: #1d1a12; --card2: #242016; --ink: #efe9d8; --muted: #a9a08a; --line: #353024; --duck: #ffc93c; --duck-deep: #ffc93c; --duck-ink: #1d1400; --beak: #ff9f2e; --ok: #4fcf8a; --warn: #f0b45c; --bad: #ff7a70; --clash-bg: #3a1f1c; --wave-bg: #3a3014; color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--body); padding: 22px max(16px, env(safe-area-inset-right, 0px)) 48px max(16px, env(safe-area-inset-left, 0px)); }
+.wrap { max-width: 1240px; margin: 0 auto; display: grid; gap: 18px; }
+.wrap > * { min-width: 0; }
+select, button, input, textarea { font: inherit; color: inherit; }
+select, input[type=text], textarea { background: var(--card2); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; min-width: 0; max-width: 100%; }
+button { border: 1px solid var(--line); background: var(--card2); border-radius: 6px; padding: 7px 12px; cursor: pointer; font-weight: 600; }
+button.primary { background: var(--duck); color: var(--duck-ink); border-color: var(--duck); }
+button.small { font-size: 13px; padding: 4px 9px; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+:is(button, select, input, textarea, a, summary):focus-visible { outline: 2px solid var(--duck-deep); outline-offset: 2px; }
+.lbl { font: 600 11.5px/1 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.hint { color: var(--muted); font-size: 13px; margin: 0; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.pad { padding: 16px; display: grid; gap: 12px; }
+.pad > * { min-width: 0; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.spread { justify-content: space-between; }
+
+header.top { display: grid; gap: 6px; }
+h1 { font: 800 clamp(32px, 5.4vw, 52px)/1 var(--display); margin: 0; letter-spacing: -0.03em; display: flex; align-items: center; gap: 12px; }
+h1 svg { width: .9em; height: .9em; flex: none; }
+.tag { color: var(--muted); max-width: 76ch; margin: 0; font-size: 16px; }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.main, .side { display: grid; gap: 18px; min-width: 0; }
+/* Narrow screens: one column, with the duck right under the controls you need first. */
+@media (max-width: 1000px) {
+  .layout { display: flex; flex-direction: column; }
+  .main, .side { display: contents; }
+  #setupCard { order: 1; } #duckCard { order: 2; } #talkCard { order: 3; } #notesCard { order: 4; } #rulesCard { order: 5; } #benchCard { order: 6; } #howCard { order: 7; }
+}
+
+/* ---------- The talk ---------- */
+.inputs { display: grid; gap: 10px; }
+.inputs form { display: flex; gap: 8px; flex-wrap: wrap; }
+.inputs input[type=text] { flex: 1; min-width: 180px; font-size: 15px; padding: 9px 12px; background: var(--card); }
+.listen[aria-pressed="true"] { background: var(--bad); color: #fff; border-color: var(--bad); }
+.play[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.hud { display: flex; gap: 8px; align-items: center; font: 12px var(--mono); color: var(--muted); }
+.hud i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); display: inline-block; }
+.hud i.on { background: var(--bad); }
+.transcript { list-style: none; margin: 0; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--card2); max-height: min(540px, 62vh); min-height: 160px; overflow-y: auto; display: grid; align-content: start; gap: 2px; scroll-behavior: smooth; }
+.transcript .empty { color: var(--muted); font-size: 14px; padding: 14px; }
+.line { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px; padding: 6px 8px; border-radius: 7px; border: 1px solid transparent; }
+.line time { font: 500 12px/1.7 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.line .text { overflow-wrap: anywhere; }
+.line .why { display: block; font: 12px/1.4 var(--mono); color: var(--muted); margin-top: 2px; }
+.line.skip .text { color: var(--muted); }
+.line.clash { background: var(--clash-bg); border-color: color-mix(in srgb, var(--bad) 40%, transparent); }
+.line.clash .why { color: var(--bad); }
+.line.wave { background: var(--wave-bg); border-color: color-mix(in srgb, var(--warn) 40%, transparent); }
+.line.wave .why { color: var(--warn); }
+.line.held { border-style: dashed; }
+.line.earlier { border-color: var(--bad); border-style: dashed; }
+.line.new { animation: arrive .5s ease-out; }
+@keyframes arrive { from { background: color-mix(in srgb, var(--duck) 30%, transparent); } }
+mark { background: color-mix(in srgb, var(--duck) 55%, transparent); color: inherit; border-radius: 3px; padding: 0 2px; }
+details.paste summary { cursor: pointer; font-size: 13.5px; color: var(--muted); font-weight: 600; }
+details.paste textarea { width: 100%; min-height: 110px; margin-top: 8px; font: 13.5px/1.5 var(--body); resize: vertical; }
+
+/* ---------- The duck ---------- */
+.duckcard { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 14px; align-items: start; }
+.duckart { width: 92px; height: 92px; }
+.duckart svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.duckcard.talking .duckart svg { animation: hop .5s ease-out 2; }
+@keyframes hop { 40% { transform: translateY(-9px) rotate(-4deg); } }
+.bubble { position: relative; background: var(--card2); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 8px; min-height: 92px; align-content: start; }
+.bubble::before { content: ""; position: absolute; left: -8px; top: 26px; width: 14px; height: 14px; background: inherit; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); transform: rotate(45deg); }
+.bubble.clash { border-color: var(--bad); background: var(--clash-bg); } .bubble.clash::before { border-color: var(--bad); }
+.bubble.wave { border-color: var(--warn); background: var(--wave-bg); } .bubble.wave::before { border-color: var(--warn); }
+.bubble .say { font: 600 16px/1.4 var(--display); margin: 0; overflow-wrap: anywhere; }
+.bubble .say q { font-weight: 600; }
+.bubble .quiet { color: var(--muted); margin: 0; font-size: 14.5px; }
+.bubble .score { font: 12px var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+.stats { font: 12px var(--mono); color: var(--muted); grid-column: 1 / -1; overflow-wrap: anywhere; }
+@media (max-width: 480px) { .duckcard { grid-template-columns: 60px minmax(0, 1fr); } .duckart { width: 60px; height: 60px; } }
+
+/* ---------- Notes, settings, bench ---------- */
+.notes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.note { border: 1px solid var(--line); border-radius: 9px; padding: 9px 11px; display: grid; gap: 6px; background: var(--card2); font-size: 14px; }
+.note.clash { border-left: 4px solid var(--bad); } .note.wave { border-left: 4px solid var(--warn); }
+.note .head { display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; justify-content: space-between; font: 12px var(--mono); color: var(--muted); }
+.note .head b { color: var(--ink); font-family: var(--body); font-size: 13px; }
+.note .verdict { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.note .verdict button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.note p { margin: 0; overflow-wrap: anywhere; }
+.status { font: 12px/1.4 var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+.bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--duck); transition: width .2s; }
+.slider { display: grid; gap: 4px; }
+.slider .row { justify-content: space-between; }
+.slider b { font: 600 13px var(--mono); }
+.slider input { width: 100%; accent-color: var(--duck-deep); }
+.toggle { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.toggle input { accent-color: var(--duck-deep); }
+table.bench { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.bench th, table.bench td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.bench th { font: 600 11px var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+table.bench td.num { text-align: right; font: 600 13.5px var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.bench td small { display: block; color: var(--muted); font: 12px/1.35 var(--body); white-space: normal; }
+table.pairs td.pair span { display: block; }
+table.pairs td.pair span + span { color: var(--muted); }
+table.pairs td.pair span + span::before { content: "→ "; }
+table.pairs td { font-size: 13px; }
+table.pairs td.res { font-weight: 600; font-size: 12.5px; min-width: 64px; }
+.res.ok { color: var(--ok); } .res.bad { color: var(--bad); } .res.warn { color: var(--warn); }
+.tablewrap { overflow-x: auto; }
+details.more summary { cursor: pointer; font-size: 13.5px; color: var(--muted); font-weight: 600; }
+details.how summary { cursor: pointer; font-weight: 600; }
+details.how li { font-size: 14px; color: var(--muted); }
+details.how ul { padding-left: 18px; margin: 8px 0 0; display: grid; gap: 6px; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 6px; font-weight: 600; z-index: 10; max-width: calc(100vw - 32px); }
+@media (prefers-reduced-motion: reduce) { .bar > i, .line.new, .duckcard.talking .duckart svg { transition: none; animation: none; } .transcript { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 40c0-8 6-13 14-13h6c-3-3-4-6-4-9 0-7 6-12 13-12s13 5 13 12c0 3-1 5-2 7 6 2 8 7 8 13 0 11-11 18-24 18S10 50 10 40z" fill="var(--duck)"/><path d="M50 17l10 2-9 5z" fill="var(--beak)"/><circle cx="43" cy="15" r="2.6" fill="var(--duck-ink)"/><path d="M20 41c5 4 13 5 20 1" fill="none" stroke="var(--duck-deep)" stroke-width="2.5" stroke-linecap="round"/></svg>Rubber Duck</h1>
+    <p class="tag">Explain a design out loud. The duck stays quiet until you contradict yourself (“two minutes ago you said the cache is per-user, now it’s shared”) or wave your hands (“you said it just syncs; how?”). It doesn’t use a chatbot: a small model finds sentences about the same topic, and another decides whether two of them can both be true. Everything runs in this tab.</p>
+  </header>
+
+  <div class="layout">
+    <div class="main">
+      <section class="card pad" id="talkCard" aria-label="What you said">
+        <div class="row spread"><span class="lbl">What you said</span><span class="hud" id="hud"><i id="hudDot"></i><span id="hudText">not listening</span></span></div>
+        <div class="inputs">
+          <div class="row">
+            <button type="button" class="primary play" id="play" aria-pressed="false" disabled>Play the sample talk</button>
+            <button type="button" class="listen" id="listen" aria-pressed="false" disabled title="Whisper (~80 MB) loads the first time">Start talking</button>
+            <button type="button" id="clear">Clear</button>
+          </div>
+          <form id="typeForm" autocomplete="off">
+            <input type="text" id="say" placeholder="Or type what you'd say, one sentence or more" aria-label="Type what you'd say" spellcheck="false" disabled>
+            <button type="submit" id="sayBtn" disabled>Add</button>
+          </form>
+          <details class="paste"><summary>Paste a whole transcript</summary>
+            <textarea id="pasteText" placeholder="Paste a design walkthrough, a meeting transcript, or notes. Each sentence is checked against everything before it." aria-label="Transcript to check"></textarea>
+            <div class="row" style="margin-top:8px"><button type="button" id="pasteBtn" disabled>Check it</button><span class="hint">Timestamps are estimated at 150 words a minute.</span></div>
+          </details>
+        </div>
+        <ol class="transcript" id="transcript" aria-live="polite"><li class="empty">Load the duck, then play the sample talk (a four-minute walkthrough of offline sync for a notes app, sped up), talk, or type. Each sentence shows up here.</li></ol>
+      </section>
+
+      <section class="card pad" id="notesCard" aria-label="Everything the duck noticed">
+        <div class="row spread"><span class="lbl">Everything the duck noticed</span><span class="status" id="tally"></span></div>
+        <p class="hint">Including what it held back because it had spoken too recently. Mark each one: it’s the only way to know how often it’s right on your own talks.</p>
+        <ul class="notes" id="notes"><li class="hint">Nothing yet.</li></ul>
+      </section>
+    </div>
+
+    <div class="side">
+      <section class="card pad" id="setupCard" aria-label="The duck's models">
+        <div class="row spread"><span class="lbl">Contradiction checker</span>
+          <select id="checker" aria-label="Contradiction checker">
+            <option value="xsmall">DeBERTa-v3 xsmall · ~90 MB</option>
+            <option value="small">DeBERTa-v3 small · ~280 MB</option>
+          </select>
+        </div>
+        <div class="row"><button type="button" class="primary" id="load">Load the duck</button><span class="hint">Plus MiniLM (~23 MB) to find sentences about the same topic.</span></div>
+        <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+        <div class="status" id="status">Not loaded. Both models are small and run on the CPU.</div>
+      </section>
+
+      <section class="card pad" id="duckCard" aria-label="The duck">
+        <div class="duckcard" id="duckBox">
+          <div class="duckart" aria-hidden="true"><svg viewBox="0 0 100 100">
+            <ellipse cx="50" cy="90" rx="34" ry="5" fill="var(--line)"/>
+            <path d="M14 64c0-12 9-20 22-20h7c-5-4-7-9-7-14 0-11 9-19 21-19s21 8 21 19c0 5-2 9-4 12 9 4 13 11 13 20 0 16-17 26-37 26S14 79 14 64z" fill="var(--duck)"/>
+            <path d="M77 27l18 3-16 9z" fill="var(--beak)"/>
+            <circle cx="66" cy="25" r="4" fill="var(--duck-ink)"/><circle cx="67.3" cy="23.6" r="1.2" fill="#fff"/>
+            <path d="M28 66c8 7 22 8 33 2" fill="none" stroke="var(--duck-deep)" stroke-width="3.5" stroke-linecap="round"/>
+          </svg></div>
+          <div class="bubble" id="bubble"><p class="quiet" id="quiet">Quiet. The duck speaks up when two sentences about the same thing can’t both be true, or when you skip over how something works.</p></div>
+          <div class="stats" id="stats">No sentences yet.</div>
+        </div>
+        <label class="toggle"><input type="checkbox" id="speak"><span>Say it out loud (your browser’s voice)</span></label>
+      </section>
+
+      <section class="card pad" id="rulesCard" aria-label="When the duck speaks up">
+        <span class="lbl">When it speaks up</span>
+        <div class="slider"><div class="row"><label for="gate">Same topic: similarity at least</label><b id="gateVal"></b></div><input type="range" id="gate" min="0" max="0.7" step="0.05"><p class="hint">Only pairs this similar are checked. Set it to 0 to check every pair and see why this step matters.</p></div>
+        <div class="slider"><div class="row"><label for="thr">Contradiction: score at least</label><b id="thrVal"></b></div><input type="range" id="thr" min="0.5" max="0.99" step="0.01"><p class="hint">The checker scores the pair both ways round; the lower of the two must reach this.</p></div>
+        <div class="slider"><div class="row"><label for="cool">Quiet time after it speaks</label><b id="coolVal"></b></div><input type="range" id="cool" min="0" max="60" step="5"><p class="hint">Anything it notices sooner is held back and listed, not said.</p></div>
+        <label class="toggle"><input type="checkbox" id="waves"><span>Also speak up about hand-waving (“just”, “somehow”, “takes care of itself”)</span></label>
+        <p class="hint">Changing a setting re-checks everything said so far.</p>
+      </section>
+
+      <section class="card pad" id="benchCard" aria-label="Test bench">
+        <div class="row spread"><span class="lbl">How often is it right?</span><button type="button" id="benchRun" disabled>Run the test</button></div>
+        <p class="hint">The settings were tuned on the sample talk, so it flatters the duck. The fair test is 24 pairs from a different design (food delivery), written separately: 12 that contradict and 12 that don’t. Results follow the settings above.</p>
+        <div class="status" id="benchStatus">Load the duck first. Takes under a minute.</div>
+        <div class="tablewrap" id="benchWrap" hidden><table class="bench"><thead><tr><th>Test</th><th class="num">Caught</th><th class="num">False alarms</th></tr></thead><tbody id="benchRows"></tbody></table></div>
+        <details class="more" id="pairsWrap" hidden><summary>The 24 held-out pairs</summary><div class="tablewrap"><table class="bench pairs"><thead><tr><th>Earlier → later</th><th class="num">Topic</th><th class="num">Clash</th><th>Result</th></tr></thead><tbody id="pairRows"></tbody></table></div></details>
+      </section>
+
+      <section class="card pad" id="howCard">
+        <details class="how">
+          <summary>How it works</summary>
+          <ul>
+            <li><b>Sentences become claims.</b> What you say or type is split into sentences. Filler at the start (“okay, so”) is dropped, and questions and very short sentences aren’t checked.</li>
+            <li><b>Same topic first.</b> MiniLM turns each claim into an embedding, and only pairs at or above the similarity setting go on to the next step. This matters more than anything else: the checker was trained on pairs about the same scene, so given two unrelated sentences (“deleted notes stay in the trash” and “the cache is shared”) it often says “contradiction” with near certainty.</li>
+            <li><b>Can both be true?</b> A natural-language-inference model (DeBERTa-v3, fine-tuned to answer “does A imply, contradict, or say nothing about B?”) scores each same-topic pair in both orders. Real contradictions score high both ways; a refinement (“…is cleared when they log out”) usually doesn’t.</li>
+            <li><b>Hand-waving</b> is a list of phrases, not a model: “just gets merged”, “somehow”, “magically”, “takes care of itself”, “should just work”.</li>
+            <li><b>When to stay quiet.</b> After it speaks, it waits (the quiet-time setting) and lists anything else it notices instead of interrupting again. A contradiction wins over hand-waving.</li>
+            <li><b>Ears.</b> Whisper base (~80 MB) transcribes 5-second chunks in this tab; the duck pauses listening while it speaks. Sentences cut by a chunk boundary are joined when the next chunk starts mid-sentence.</li>
+            <li>No chatbot is involved. A 1B model asked to review a long transcript misses things and invents others; two small, single-purpose models are faster and you can see every score. Nothing leaves your computer.</li>
+          </ul>
+        </details>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2400); }
+const fmt = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+
+// ================= The sample talk (seconds, sentence, planted id) =================
+// A–E are planted contradictions: the first mention has the letter, the second has it plus "!". "w" marks hand-waving.
+const SAMPLE = [
+  [0, "Okay, so this is the design for offline sync in the notes app.", ""],
+  [8, "Each user gets their own cache on the device.", "A"],
+  [17, "The cache is encrypted with a key from the device keychain.", ""],
+  [26, "Sync runs every five minutes in the background.", "B"],
+  [35, "If a sync fails, it tries again on the next run.", ""],
+  [44, "We never store passwords, because login goes through the company's single sign-on.", "C"],
+  [55, "Notes are capped at five megabytes each.", "D"],
+  [64, "Bigger notes get a friendly error that explains the limit.", ""],
+  [73, "Deleted notes stay in the trash for thirty days.", "E"],
+  [82, "The server runs in one region, in Montreal.", ""],
+  [90, "We back it up every night to a second region.", ""],
+  [99, "The API is versioned, starting at v1.", ""],
+  [108, "When two people edit the same note, the conflicts just get merged.", "w"],
+  [118, "Search runs only on the device, so the server never sees what you type.", ""],
+  [128, "Attachments upload in the background over Wi-Fi.", ""],
+  [137, "The server somehow knows which version is newer.", "w"],
+  [146, "The cache is shared by everyone on the team, so edits show up for them instantly.", "A!"],
+  [157, "Login tokens last a week, then the app asks you to sign in again.", ""],
+  [167, "On first launch, the app saves your password so it can log in offline.", "C!"],
+  [178, "Emptying the trash deletes the notes for good.", ""],
+  [186, "People can paste videos up to two gigabytes into a note.", "D!"],
+  [196, "Old versions of a note are kept so you can roll back.", ""],
+  [205, "Sync happens the moment you stop typing.", "B!"],
+  [214, "Deleting a note removes it from the server right away.", "E!"],
+  [223, "Metrics go to our own dashboard, not a third party.", ""],
+  [232, "And the rest should basically take care of itself.", "w"],
+];
+// Held-out pairs from a different design, written separately from the sample talk. 1 = they contradict.
+const HELD_OUT = [
+  ["Refunds go back to the original card.", "Refunds are paid out as store credit.", 1],
+  ["The order service owns the orders database.", "Every service writes to the orders table directly.", 1],
+  ["Drivers see the delivery address only after they accept a job.", "The address is shown on the job list before anyone accepts.", 1],
+  ["We retry failed payments three times.", "A failed payment is never retried.", 1],
+  ["Each restaurant sets its own prices.", "Prices for every restaurant come from one central price list.", 1],
+  ["The app works without an account.", "You have to sign up before you can order.", 1],
+  ["Tips go entirely to the driver.", "We keep ten percent of every tip.", 1],
+  ["Menus update once a day, overnight.", "When a restaurant changes its menu, it shows up in the app immediately.", 1],
+  ["We only deliver within five kilometres.", "Customers can order from restaurants twenty kilometres away.", 1],
+  ["Receipts are sent by email.", "We don't collect email addresses.", 1],
+  ["It's all one service for now.", "Payments run as their own microservice.", 1],
+  ["Location is tracked only during a delivery.", "The driver app reports location all day, even off shift.", 1],
+  ["Refunds go back to the original card.", "Refunds take three to five business days.", 0],
+  ["We retry failed payments three times.", "Between retries we wait a minute.", 0],
+  ["Tips go entirely to the driver.", "Customers can change the tip up to an hour after delivery.", 0],
+  ["Menus update once a day, overnight.", "The nightly job also refreshes restaurant photos.", 0],
+  ["We only deliver within five kilometres.", "The five-kilometre limit is measured by road, not in a straight line.", 0],
+  ["The app works without an account.", "Guests can save an address on the device.", 0],
+  ["Location is tracked only during a delivery.", "During a delivery, location updates every ten seconds.", 0],
+  ["Each restaurant sets its own prices.", "We add a delivery fee on top of the restaurant's price.", 0],
+  ["Drivers see the delivery address only after they accept a job.", "Before accepting, drivers see the restaurant and the distance.", 0],
+  ["The order service owns the orders database.", "Other services read orders through its API.", 0],
+  ["It's all one service for now.", "We may split payments out next year.", 0],
+  ["Receipts are sent by email.", "Receipts can also be downloaded as a PDF.", 0],
+];
+
+// ================= Settings =================
+const KEY = "rubber-duck-v1";
+const DEFAULTS = { checker: "xsmall", gate: 0.4, thr: 0.8, cool: 20, waves: true, speak: false };
+let prefs = { ...DEFAULTS };
+try { prefs = Object.assign(prefs, JSON.parse(localStorage.getItem(KEY)) || {}); } catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch {} };
+const CHECKERS = { xsmall: { id: "Xenova/nli-deberta-v3-xsmall", dtype: "int8", name: "DeBERTa-v3 xsmall" }, small: { id: "Xenova/nli-deberta-v3-small", dtype: "fp16", name: "DeBERTa-v3 small" } };
+if (!CHECKERS[prefs.checker]) prefs.checker = "xsmall";
+$("checker").value = prefs.checker; $("gate").value = prefs.gate; $("thr").value = prefs.thr; $("cool").value = prefs.cool; $("waves").checked = prefs.waves; $("speak").checked = prefs.speak;
+function showSettings() {
+  $("gateVal").textContent = +prefs.gate === 0 ? "off" : (+prefs.gate).toFixed(2);
+  $("thrVal").textContent = (+prefs.thr).toFixed(2);
+  $("coolVal").textContent = +prefs.cool === 0 ? "none" : `${prefs.cool} s`;
+}
+showSettings();
+let rejudgeTimer = 0;
+for (const k of ["gate", "thr", "cool"]) $(k).oninput = e => { prefs[k] = +e.target.value; save(); showSettings(); renderBench(); clearTimeout(rejudgeTimer); rejudgeTimer = setTimeout(() => queue(replay), 250); };
+$("waves").onchange = e => { prefs.waves = e.target.checked; save(); queue(replay); };
+$("speak").onchange = e => { prefs.speak = e.target.checked; save(); if (!e.target.checked) speechSynthesis?.cancel(); };
+
+// ================= Models =================
+let T = null, embedder = null, nliTok = null, nliModel = null, nliLabels = null, loadedChecker = "";
+const TJS = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2";
+const isNetErr = e => /network|fetch|ERR_|load failed|connection|timed? ?out/i.test(String(e?.message || e));
+function setStatus(msg, pct) { $("status").textContent = msg; if (pct != null) $("bar").style.width = pct + "%"; }
+async function withRetry(fn, label) {
+  for (let i = 0; ; i++) {
+    try { return await fn(); }
+    catch (e) { if (!isNetErr(e) || i >= 3) throw e; setStatus(`${label}: connection dropped, retrying (${i + 1}/3)…`, null); await new Promise(r => setTimeout(r, 1500 * (i + 1))); }
+  }
+}
+function tracker(label) {
+  const files = {};
+  return e => { if (e.status === "progress" && e.total) { files[e.file] = [e.loaded, e.total]; const [l, t] = Object.values(files).reduce((a, [x, y]) => [a[0] + x, a[1] + y], [0, 0]); setStatus(`${label}: ${e.file} · ${(l / 1e6).toFixed(0)} / ${(t / 1e6).toFixed(0)} MB`, Math.round(100 * l / t)); } };
+}
+const ready = () => !!(embedder && nliModel);
+function enable(on) { for (const id of ["play", "listen", "say", "sayBtn", "pasteBtn", "benchRun"]) $(id).disabled = !on; }
+$("checker").onchange = e => { prefs.checker = e.target.value; save(); if (loadedChecker && loadedChecker !== prefs.checker) { $("load").disabled = false; $("load").textContent = "Load this checker"; setStatus(`Switch to ${CHECKERS[prefs.checker].name}: load it, and everything said so far is re-checked.`, null); } };
+$("load").onclick = async () => {
+  const btn = $("load"); btn.disabled = true; btn.textContent = "Loading…"; $("checker").disabled = true;
+  try {
+    T = T || await import(TJS);
+    if (!embedder) { setStatus("Loading MiniLM (topics)…", 0); embedder = await withRetry(() => T.pipeline("feature-extraction", "Xenova/all-MiniLM-L6-v2", { progress_callback: tracker("Topics") }), "Topics"); }
+    const c = CHECKERS[prefs.checker];
+    if (loadedChecker !== prefs.checker) {
+      try { await nliModel?.dispose(); } catch {}
+      nliModel = null; setStatus(`Loading ${c.name} (contradictions)…`, 0);
+      nliTok = await withRetry(() => T.AutoTokenizer.from_pretrained(c.id), "Checker");
+      nliModel = await withRetry(() => T.AutoModelForSequenceClassification.from_pretrained(c.id, { dtype: c.dtype, progress_callback: tracker("Checker") }), "Checker");
+      nliLabels = Object.fromEntries(Object.entries(nliModel.config.id2label).map(([i, l]) => [l.toLowerCase(), +i]));
+      loadedChecker = prefs.checker; scoreCache.clear();
+      const t0 = performance.now(); await clash("The cache is per-user.", "The cache is shared by everyone."); // warm-up
+      setStatus(`Ready · MiniLM + ${c.name} on the CPU (${Math.round(performance.now() - t0)} ms for a first pair).`, 100);
+    }
+    btn.textContent = "Loaded"; enable(true);
+    $("benchStatus").textContent = "Ready. Checks 24 held-out pairs and every pair in the sample talk.";
+    if (claims.length) queue(replay);
+    if (bench) { bench = null; $("benchWrap").hidden = $("pairsWrap").hidden = true; }
+  } catch (e) { console.error(e); setStatus(`Couldn't load: ${String(e?.message || e).slice(0, 200)}`, 0); btn.disabled = false; btn.textContent = "Retry"; }
+  $("checker").disabled = false;
+};
+async function embed(texts) {
+  const out = await embedder(texts, { pooling: "mean", normalize: true });
+  const [n, d] = out.dims, res = [];
+  for (let i = 0; i < n; i++) res.push(out.data.slice(i * d, (i + 1) * d));
+  return res;
+}
+// A gate of 0 means no topic step at all, including pairs that point in opposite directions.
+const onTopic = (sim, gate) => gate <= 0 || sim >= gate;
+const cos = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
+async function nli(premise, hypothesis) {
+  const { logits } = await nliModel(nliTok(premise, { text_pair: hypothesis, truncation: true }));
+  const l = Array.from(logits.data), m = Math.max(...l), e = l.map(x => Math.exp(x - m)), s = e.reduce((a, b) => a + b);
+  return Object.fromEntries(Object.entries(nliLabels).map(([k, i]) => [k, e[i] / s]));
+}
+// Both orders, keep the lower: a refinement tends to score high one way only.
+const scoreCache = new Map();
+async function clash(a, b) {
+  const k = a + "\u0000" + b;
+  if (!scoreCache.has(k)) { const f = await nli(a, b), r = await nli(b, a); scoreCache.set(k, { score: Math.min(f.contradiction, r.contradiction), fwd: f.contradiction, rev: r.contradiction }); }
+  return scoreCache.get(k);
+}
+
+// ================= Claims =================
+const FILLER = /^(?:okay|ok|so|and|but|um+|uh+|well|right|now|also|then|anyway|yeah|alright)\b[,\s]*/i;
+function cleanClaim(s) { let t = s.trim(), prev; do { prev = t; t = t.replace(FILLER, ""); } while (t !== prev); return t ? t[0].toUpperCase() + t.slice(1) : t; }
+const splitSentences = text => text.replace(/\s+/g, " ").trim().split(/(?<=[.!?]["”’)]?)\s+(?=["“‘(]?[A-Z0-9])/).map(s => s.trim()).filter(Boolean);
+const WAVES = [
+  /\b(?:just|simply)\s+(?:gets?|got|be|works?|syncs?|happens?|merges?|handles?|figures?|knows?)\b[^,.;]*/i,
+  /\bsomehow\b[^,.;]*/i,
+  /\bmagic(?:ally)?\b[^,.;]*/i,
+  /\b(?:takes?|taking) care of (?:itself|themselves)\b/i,
+  /\bshould (?:just )?(?:work|be fine)\b/i,
+  /\b(?:figure|work) (?:it|that|this) out later\b/i,
+  /\b(?:and so on|and stuff|or whatever|the usual way)\b/i,
+];
+// The clause around the phrase, for the duck to quote back.
+function findWave(text) {
+  for (const re of WAVES) {
+    const m = text.match(re); if (!m) continue;
+    let start = 0, end = text.length;
+    for (const sep of [",", ";", ":", " — ", " - "]) { const i = text.lastIndexOf(sep, m.index); if (i >= 0 && i + sep.length > start) start = i + sep.length; const j = text.indexOf(sep, m.index + m[0].length); if (j >= 0 && j < end) end = j; }
+    const clause = text.slice(start, end).replace(/[.!?]+$/, "").trim().replace(FILLER, "");
+    return { phrase: m[0].trim(), clause };
+  }
+  return null;
+}
+
+let claims = [], flags = [], talkOrigin = null, runId = 0;
+const verdicts = new Map();
+let work = Promise.resolve();
+const queue = fn => (work = work.then(fn).catch(e => console.error(e)));
+
+function relative(dt) {
+  const words = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+  if (dt < 8) return "Just now";
+  if (dt < 50) return `${Math.round(dt / 5) * 5} seconds ago`;
+  if (dt < 90) return "A minute ago";
+  const m = Math.round(dt / 60); return `${m <= 10 ? words[m][0].toUpperCase() + words[m].slice(1) : m} minutes ago`;
+}
+// The flag for one claim under the current settings: a contradiction with an earlier claim, hand-waving, or nothing.
+async function judge(c) {
+  c.flag = null; c.checked = 0;
+  if (c.skip) return;
+  let best = null;
+  for (const p of claims) {
+    if (p === c) break;
+    if (p.skip) continue;
+    const sim = cos(p.vec, c.vec);
+    if (!onTopic(sim, prefs.gate)) continue;
+    c.checked++;
+    const s = await clash(p.clean, c.clean);
+    if (!best || s.score > best.score) best = { other: p, sim, ...s };
+  }
+  if (best && best.score >= prefs.thr) c.flag = { type: "clash", ...best };
+  else if (c.wave && prefs.waves) c.flag = { type: "wave", ...c.wave };
+}
+const flagKey = c => `${c.flag.type}:${c.id}:${c.flag.other?.id ?? ""}`;
+// Speak up only if the quiet time has passed; otherwise hold it back. A contradiction waits only for the last
+// contradiction, so hand-waving can never hold one back.
+function decide(c, st) {
+  if (!c.flag) return st;
+  const last = c.flag.type === "clash" ? st.clash : st.any;
+  c.flag.since = c.t - last; c.flag.said = c.flag.since >= prefs.cool;
+  return c.flag.said ? { any: c.t, clash: c.flag.type === "clash" ? c.t : st.clash } : st;
+}
+const START = { any: -Infinity, clash: -Infinity };
+async function addSentence(text, t, { live = true } = {}) {
+  const clean = cleanClaim(text);
+  const c = { id: claims.length, t, text, clean };
+  const n = clean.split(/\s+/).filter(Boolean).length;
+  if (/\?["”’)]?$/.test(text)) c.skip = "a question, not checked"; else if (n < 4) c.skip = "too short to check";
+  c.wave = findWave(text);
+  claims.push(c);
+  if (!c.skip) c.vec = (await embed([clean]))[0];
+  await judge(c);
+  let st = START; for (const p of claims) if (p !== c && p.flag?.said) st = decide(p, st);
+  decide(c, st);
+  if (c.flag) flags.push(c);
+  render(c);
+  if (live && c.flag?.said) speakUp(c);
+}
+async function replay() {
+  if (!ready() || !claims.length) return;
+  $("hudText").textContent = "re-checking…";
+  // Row by row, so a long re-check (every pair, with the topic step off) shows its progress.
+  let st = START;
+  for (const c of claims) {
+    if (!c.skip && !c.vec) c.vec = (await embed([c.clean]))[0];
+    await judge(c); st = decide(c, st);
+    const el = $(`c${c.id}`); if (el) el.outerHTML = lineHTML(c);
+  }
+  flags = claims.filter(c => c.flag);
+  render(); $("hudText").textContent = listening ? "listening" : "not listening";
+  const lastSaid = [...flags].reverse().find(c => c.flag.said);
+  if (lastSaid) showBubble(lastSaid, false); else showQuiet();
+}
+
+// ================= Rendering =================
+function lineHTML(c) {
+  let text = esc(c.text);
+  if (c.flag?.type === "wave") text = text.replace(esc(c.flag.phrase), m => `<mark>${m}</mark>`);
+  let why = "";
+  if (c.skip) why = c.skip;
+  else if (c.flag?.type === "clash") why = `clashes with ${fmt(c.flag.other.t)} · clash ${c.flag.score.toFixed(2)} · topic ${c.flag.sim.toFixed(2)}${c.flag.said ? "" : ` · held back (spoke ${Math.round(c.flag.since)} s ago)`}`;
+  else if (c.flag?.type === "wave") why = `hand-waving: “${esc(c.flag.phrase)}”${c.flag.said ? "" : ` · held back (spoke ${Math.round(c.flag.since)} s ago)`}`;
+  else if (c.checked) why = `checked against ${c.checked} earlier ${c.checked === 1 ? "sentence" : "sentences"} on the same topic`;
+  const cls = ["line", c.skip ? "skip" : "", c.flag ? c.flag.type : "", c.flag && !c.flag.said ? "held" : ""].filter(Boolean).join(" ");
+  return `<li class="${cls}" id="c${c.id}" data-id="${c.id}"><time>${fmt(c.t)}</time><span class="text">${text}${why ? `<span class="why">${why}</span>` : ""}</span></li>`;
+}
+function render(added) {
+  const box = $("transcript");
+  if (!claims.length) { box.innerHTML = `<li class="empty">Nothing said yet.</li>`; }
+  else if (added && box.querySelector(".empty") == null && box.children.length === added.id) { box.insertAdjacentHTML("beforeend", lineHTML(added)); box.lastElementChild.classList.add("new"); }
+  else box.innerHTML = claims.map(lineHTML).join("");
+  box.scrollTop = box.scrollHeight;
+  renderNotes(); setHud();
+}
+function bubbleHTML(c) {
+  const f = c.flag;
+  if (f.type === "clash") return `<p class="say">${relative(c.t - f.other.t)} you said <q>${esc(f.other.clean.replace(/[.!]$/, ""))}</q>. Now: <q>${esc(c.clean.replace(/[.!]$/, ""))}</q>. Which is it?</p><div class="score">${fmt(f.other.t)} vs ${fmt(c.t)} · clash ${f.score.toFixed(2)} (both ways ${f.fwd.toFixed(2)} / ${f.rev.toFixed(2)}) · topic ${f.sim.toFixed(2)}</div>`;
+  return `<p class="say">You said <q>${esc(f.clause)}</q>. How, exactly?</p><div class="score">${fmt(c.t)} · hand-waving phrase: “${esc(f.phrase)}”</div>`;
+}
+function showBubble(c, fresh = true) {
+  const b = $("bubble"); b.className = `bubble ${c.flag.type}`; b.innerHTML = bubbleHTML(c);
+  document.querySelectorAll(".line.earlier").forEach(el => el.classList.remove("earlier"));
+  if (c.flag.type === "clash") $(`c${c.flag.other.id}`)?.classList.add("earlier");
+  if (fresh) { const d = $("duckBox"); d.classList.remove("talking"); void d.offsetWidth; d.classList.add("talking"); }
+}
+function showQuiet() { const b = $("bubble"); b.className = "bubble"; b.innerHTML = `<p class="quiet">${claims.length ? "Quiet. Nothing to say about what you’ve said so far." : "Quiet. The duck speaks up when two sentences about the same thing can’t both be true, or when you skip over how something works."}</p>`; document.querySelectorAll(".line.earlier").forEach(el => el.classList.remove("earlier")); }
+function speakUp(c) {
+  showBubble(c);
+  if (!prefs.speak || !window.speechSynthesis) return;
+  const f = c.flag, plain = s => s.replace(/[.!]$/, "");
+  const text = f.type === "clash" ? `Quack. ${relative(c.t - f.other.t)} you said: ${plain(f.other.clean)}. Now: ${plain(c.clean)}. Which is it?` : `Quack. You said ${f.clause}. How, exactly?`;
+  const u = new SpeechSynthesisUtterance(text); u.rate = 1.05; u.pitch = 1.3;
+  u.onstart = () => { speaking = true; }; u.onend = u.onerror = () => { speaking = false; };
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+function setHud() {
+  const checkable = claims.filter(c => !c.skip), pairs = checkable.length * (checkable.length - 1) / 2;
+  const checked = claims.reduce((s, c) => s + (c.checked || 0), 0);
+  const said = flags.filter(c => c.flag.said).length, held = flags.length - said;
+  $("stats").textContent = claims.length ? `${checkable.length} claims · ${checked} of ${pairs} pairs on the same topic, checked · spoke up ${said} ${said === 1 ? "time" : "times"}${held ? `, held back ${held}` : ""}` : "No sentences yet.";
+}
+function renderNotes() {
+  if (!flags.length) { $("notes").innerHTML = `<li class="hint">Nothing yet.</li>`; $("tally").textContent = ""; return; }
+  $("notes").innerHTML = flags.map(c => {
+    const f = c.flag, k = flagKey(c), v = verdicts.get(k);
+    const what = f.type === "clash" ? `<p><b>${fmt(f.other.t)}</b> ${esc(f.other.text)}</p><p><b>${fmt(c.t)}</b> ${esc(c.text)}</p>` : `<p><b>${fmt(c.t)}</b> ${esc(c.text).replace(esc(f.phrase), m => `<mark>${m}</mark>`)}</p>`;
+    return `<li class="note ${f.type}"><div class="head"><b>${f.type === "clash" ? "Contradiction" : "Hand-waving"}</b><span>${f.said ? "said it" : `held back · spoke ${Math.round(f.since)} s earlier`}${f.type === "clash" ? ` · clash ${f.score.toFixed(2)} · topic ${f.sim.toFixed(2)}` : ""}</span></div>${what}
+      <div class="verdict" data-key="${esc(k)}"><button type="button" class="small" data-v="fair" aria-pressed="${v === "fair"}">Fair point</button><button type="button" class="small" data-v="wrong" aria-pressed="${v === "wrong"}">${f.type === "clash" ? "Not a contradiction" : "Not hand-waving"}</button></div></li>`;
+  }).join("");
+  const fair = flags.filter(c => verdicts.get(flagKey(c)) === "fair").length, wrong = flags.filter(c => verdicts.get(flagKey(c)) === "wrong").length;
+  $("tally").textContent = fair + wrong ? `you marked ${fair} fair, ${wrong} wrong` : `${flags.length} noticed`;
+}
+$("notes").onclick = e => {
+  const b = e.target.closest("button[data-v]"); if (!b) return;
+  const k = b.parentElement.dataset.key; verdicts.get(k) === b.dataset.v ? verdicts.delete(k) : verdicts.set(k, b.dataset.v); renderNotes();
+};
+
+// ================= Input: sample, typing, pasting =================
+function clearTalk() { runId++; claims = []; flags = []; verdicts.clear(); talkOrigin = null; held = ""; render(); showQuiet(); stopPlaying(); }
+$("clear").onclick = () => { speechSynthesis?.cancel(); if (listening) stopListening(); clearTalk(); };
+let playing = false;
+function stopPlaying() { playing = false; $("play").setAttribute("aria-pressed", "false"); $("play").textContent = "Play the sample talk"; }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+$("play").onclick = async () => {
+  if (playing) { runId++; stopPlaying(); return; }
+  if (listening) stopListening();
+  clearTalk(); const id = runId; playing = true;
+  $("play").setAttribute("aria-pressed", "true"); $("play").textContent = "Stop";
+  for (const [t, s] of SAMPLE) {
+    if (id !== runId) return;
+    await queue(() => id === runId && addSentence(s, t));
+    // When the duck speaks up, give it time to be read (or heard) before the talk goes on.
+    if (claims.at(-1)?.flag?.said) { await sleep(3500); while (prefs.speak && window.speechSynthesis?.speaking) await sleep(200); }
+    else await sleep(1300);
+  }
+  if (id === runId) { await work; stopPlaying(); toast("That's the whole sample talk."); }
+};
+// Typed sentences get the time since the first one, so the quiet time means something.
+const clock = () => { if (talkOrigin == null) talkOrigin = performance.now() / 1000 - (claims.at(-1)?.t ?? 0) - (claims.length ? 5 : 0); return performance.now() / 1000 - talkOrigin; };
+$("typeForm").onsubmit = e => {
+  e.preventDefault(); const text = $("say").value.trim(); if (!text) return; $("say").value = "";
+  let t = clock(); // sentences typed together are spaced as if spoken, about 150 words a minute
+  for (const s of splitSentences(text)) { const at = t; queue(() => addSentence(s, at)); t += s.split(/\s+/).length * 0.4; }
+  talkOrigin -= t - clock();
+};
+$("pasteBtn").onclick = async () => {
+  const src = $("pasteText").value.trim(); if (!src) { toast("Paste something first."); return; }
+  if (listening) stopListening();
+  clearTalk(); const id = runId; let t = 0;
+  for (const s of splitSentences(src)) { const at = t; await queue(() => id === runId && addSentence(s, at, { live: false })); t += s.split(/\s+/).length * 0.4; }
+  const lastSaid = [...flags].reverse().find(c => c.flag.said); if (lastSaid) showBubble(lastSaid); else showQuiet();
+};
+
+// ================= Ears: Whisper in 5-second chunks =================
+let asr = null, listening = false, speaking = false, stream = null, audioCtx = null, proc = null, pcm = [], pcmLen = 0, chunks = [], transcribing = false, heldTimer = 0, listenStart = 0, listenBase = 0;
+const CHUNK_S = 5, SR = 16000;
+const HALLUCINATIONS = /^(\s*(you|thank you|thanks|thanks for watching|bye|okay|so|uh|um)[.!]?\s*)$/i;
+async function loadEars() {
+  if (asr) return;
+  T = T || await import(TJS);
+  setStatus("Loading Whisper (ears)…", 0);
+  asr = await withRetry(() => T.pipeline("automatic-speech-recognition", "Xenova/whisper-base.en", { progress_callback: tracker("Ears") }), "Ears");
+  setStatus(`Ready · MiniLM + ${CHECKERS[loadedChecker].name} + Whisper on the CPU.`, 100);
+}
+const talkTime = () => listenBase + (performance.now() - listenStart) / 1000;
+async function startListening() {
+  if (listening) return;
+  $("listen").disabled = true;
+  try {
+    await loadEars();
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    audioCtx = new AudioContext({ sampleRate: SR });
+    const src = audioCtx.createMediaStreamSource(stream);
+    proc = audioCtx.createScriptProcessor(4096, 1, 1);
+    proc.onaudioprocess = e => { if (speaking) { pcm = []; pcmLen = 0; return; } const d = e.inputBuffer.getChannelData(0); pcm.push(new Float32Array(d)); pcmLen += d.length; if (pcmLen >= CHUNK_S * SR) flushChunk(); };
+    src.connect(proc); proc.connect(audioCtx.destination);
+    if (playing) { runId++; stopPlaying(); }
+    listenBase = claims.length ? claims.at(-1).t + 5 : 0; listenStart = performance.now();
+    setListening(true);
+  } catch (e) { console.error(e); toast(asr ? "Microphone blocked. Allow it in the address bar, or type instead." : "Couldn't load Whisper."); }
+  $("listen").disabled = false;
+}
+function flushChunk() {
+  const buf = new Float32Array(pcmLen); let o = 0; pcm.forEach(c => { buf.set(c, o); o += c.length; }); pcm = []; pcmLen = 0;
+  const at = talkTime() - buf.length / SR;
+  let rms = 0; for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i]; rms = Math.sqrt(rms / buf.length);
+  if (rms < 0.008) { flushHeld(); if (listening) $("hudText").textContent = "listening · quiet"; return; }
+  chunks.push([buf, at]); if (chunks.length > 3) chunks.shift(); // stay current rather than fall behind
+  pumpEars();
+}
+async function pumpEars() {
+  if (transcribing || !chunks.length) return;
+  transcribing = true; $("hudText").textContent = "listening · transcribing";
+  const [buf, at] = chunks.shift();
+  try { const text = ((await asr(buf)).text || "").replace(/\[[^\]]*\]|\([^)]*\)/g, "").trim(); if (text && !HALLUCINATIONS.test(text)) hearText(text, at); }
+  catch (e) { console.error(e); }
+  transcribing = false; if (listening) $("hudText").textContent = "listening"; pumpEars();
+}
+// Whisper often joins sentences with commas. In a long one, a comma followed by what looks like a new clause
+// (not "and", "so", "because"…) starts a new sentence, if both sides have at least six words.
+const JOINERS = /^(?:and|but|so|or|nor|which|who|whose|where|because|then|than|that|while|although|though|as|since|unless|until|too|even|plus|like|i\.e|e\.g)\b/i;
+function splitRunOn(s) {
+  if (s.split(/\s+/).length <= 25) return [s];
+  const out = []; let cur = "";
+  for (const piece of s.split(/,\s+/)) {
+    if (cur && cur.split(/\s+/).length >= 6 && piece.split(/\s+/).length >= 6 && !JOINERS.test(piece)) { out.push(cur.replace(/[,;]$/, "") + "."); cur = piece[0].toUpperCase() + piece.slice(1); }
+    else cur = cur ? cur + ", " + piece : piece;
+  }
+  out.push(cur); return out;
+}
+// A chunk can end mid-sentence, so its last sentence waits for the next chunk: if that starts in lower case, they're one sentence.
+// Each sentence keeps the time of the chunk it started in.
+let held = "", heldAt = 0;
+function hearText(text, at) {
+  const parts = splitSentences(text).map(s => [s, at]);
+  if (held) {
+    if (parts.length && /^[a-z]/.test(parts[0][0])) parts[0] = [held.replace(/[.!?]+$/, "") + " " + parts[0][0], heldAt];
+    else parts.unshift([held, heldAt]);
+    held = "";
+  }
+  if (!parts.length) return;
+  [held, heldAt] = parts.pop();
+  for (const [s, t] of parts) for (const piece of splitRunOn(s)) queue(() => addSentence(piece, t));
+  clearTimeout(heldTimer); heldTimer = setTimeout(flushHeld, (CHUNK_S + 2) * 1000);
+}
+function flushHeld() { clearTimeout(heldTimer); if (!held) return; const s = held, at = heldAt; held = ""; for (const piece of splitRunOn(s)) queue(() => addSentence(piece, at)); }
+function stopListening() {
+  if (!listening) return;
+  if (pcmLen > SR) flushChunk();
+  proc?.disconnect(); audioCtx?.close(); stream?.getTracks().forEach(t => t.stop());
+  proc = audioCtx = stream = null; pcm = []; pcmLen = 0;
+  setListening(false);
+  const wait = setInterval(() => { if (!transcribing && !chunks.length) { clearInterval(wait); flushHeld(); } }, 300);
+}
+function setListening(on) {
+  listening = on; const b = $("listen"); b.setAttribute("aria-pressed", on); b.textContent = on ? "Stop talking" : "Start talking";
+  $("hudDot").classList.toggle("on", on); $("hudText").textContent = on ? "listening" : "not listening";
+}
+$("listen").onclick = () => listening ? stopListening() : startListening();
+// For tests: run a recording through the same path as the microphone.
+async function transcribeBlob(blob) {
+  await loadEars();
+  const ctx = new AudioContext({ sampleRate: SR }); const buf = await ctx.decodeAudioData(await blob.arrayBuffer()); ctx.close();
+  const data = buf.getChannelData(0), at = claims.length ? claims.at(-1).t + 5 : 0;
+  for (let i = 0; i < data.length; i += CHUNK_S * SR) { const piece = data.slice(i, i + CHUNK_S * SR); const text = ((await asr(piece)).text || "").replace(/\[[^\]]*\]|\([^)]*\)/g, "").trim(); if (text && !HALLUCINATIONS.test(text)) hearText(text, at + i / SR); }
+  flushHeld(); await work;
+}
+
+// ================= Test bench =================
+let bench = null; // { held: [{a, b, y, sim, score}], talk: [{i, j, planted, sim, score}] }
+$("benchRun").onclick = () => queue(async () => {
+  const btn = $("benchRun"); btn.disabled = true;
+  try {
+    const t0 = performance.now(), say = m => $("benchStatus").textContent = m;
+    say("Embedding…");
+    const held = [];
+    for (const [a, b, y] of HELD_OUT) { const [va, vb] = await embed([a, b]); held.push({ a, b, y, sim: cos(va, vb) }); }
+    const lines = SAMPLE.map(([t, s, tag]) => ({ s: cleanClaim(s), tag }));
+    const vecs = await embed(lines.map(l => l.s));
+    const talk = [];
+    for (let j = 1; j < lines.length; j++) for (let i = 0; i < j; i++) talk.push({ i, j, planted: lines[j].tag.endsWith("!") && lines[i].tag === lines[j].tag[0], sim: cos(vecs[i], vecs[j]) });
+    const all = [...held.map(h => [h, h.a, h.b]), ...talk.map(p => [p, lines[p.i].s, lines[p.j].s])];
+    for (let k = 0; k < all.length; k++) {
+      const [row, a, b] = all[k]; Object.assign(row, await clash(a, b));
+      if (k % 20 === 0) { say(`Checking pair ${k + 1} of ${all.length}…`); await sleep(0); }
+    }
+    bench = { held, talk, lines, sec: (performance.now() - t0) / 1000, checker: CHECKERS[loadedChecker].name };
+    renderBench();
+  } catch (e) { console.error(e); $("benchStatus").textContent = `Failed: ${String(e?.message || e).slice(0, 160)}`; }
+  btn.disabled = false;
+});
+function renderBench() {
+  if (!bench) return;
+  const g = prefs.gate, t = prefs.thr;
+  const flagged = r => onTopic(r.sim, g) && r.score >= t;
+  const count = (rows, isReal, gate = g) => {
+    const real = rows.filter(isReal), other = rows.filter(r => !isReal(r)), f = r => onTopic(r.sim, gate) && r.score >= t;
+    return { caught: real.filter(f).length, real: real.length, fa: other.filter(f).length, other: other.length, byGate: real.filter(r => !onTopic(r.sim, gate)).length, byChecker: real.filter(r => onTopic(r.sim, gate) && r.score < t).length };
+  };
+  const h = count(bench.held, r => r.y === 1), s = count(bench.talk, r => r.planted), s0 = count(bench.talk, r => r.planted, 0);
+  const missed = c => c.caught === c.real ? "" : `<small>missed ${c.real - c.caught}: ${[c.byGate && `${c.byGate} by the topic step`, c.byChecker && `${c.byChecker} by the checker`].filter(Boolean).join(", ")}</small>`;
+  $("benchRows").innerHTML = [
+    [`Held-out pairs<small>food delivery, 12 contradict, 12 don’t</small>`, h],
+    [`Sample talk, every pair<small>5 planted contradictions among ${bench.talk.length} pairs</small>`, s],
+    ...(g > 0 ? [[`Sample talk, no topic step<small>every pair goes to the checker</small>`, s0]] : []),
+  ].map(([label, c]) => `<tr><td>${label}</td><td class="num">${c.caught} of ${c.real}${missed(c)}</td><td class="num">${c.fa} of ${c.other}</td></tr>`).join("");
+  $("benchWrap").hidden = $("pairsWrap").hidden = false;
+  $("pairRows").innerHTML = bench.held.map(r => {
+    const res = r.y ? (flagged(r) ? ["caught", "ok"] : !onTopic(r.sim, g) ? ["missed: topic", "bad"] : ["missed: checker", "bad"]) : (flagged(r) ? ["false alarm", "warn"] : ["quiet, correctly", "ok"]);
+    return `<tr><td class="pair"><span>${esc(r.a)}</span><span>${esc(r.b)}</span></td><td class="num">${r.sim.toFixed(2)}</td><td class="num">${r.score.toFixed(2)}</td><td class="res ${res[1]}">${res[0]}</td></tr>`;
+  }).join("");
+  $("benchStatus").textContent = `${bench.checker} · gate ${g === 0 ? "off" : g.toFixed(2)}, contradiction ≥ ${t.toFixed(2)} · ${bench.held.length + bench.talk.length} pairs in ${bench.sec.toFixed(0)} s. Move the sliders to see the trade-off.`;
+}
+
+window.__duck = { addSentence, get claims() { return claims; }, get flags() { return flags; }, splitSentences, cleanClaim, findWave, hearText, flushHeld, transcribeBlob, get bench() { return bench; }, get idle() { return work; }, clash }; // for tests
+</script>
+</body>
+</html>

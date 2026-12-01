@@ -1,0 +1,183 @@
+{
+  "schema_version": 1,
+  "config": "local source 2954a2e6eb06",
+  "steps": [
+    {
+      "step": "web /Users/[user]/Development/AI/in-browser-model/demos/rubber-duck/storyboard.toml",
+      "ok": true,
+      "seconds": 187.4
+    },
+    {
+      "step": "edit /Users/[user]/Development/AI/in-browser-model/demos/rubber-duck/edit.toml",
+      "ok": true,
+      "seconds": 54.0
+    }
+  ],
+  "ok": true,
+  "unchecked": 52,
+  "flagged": 0,
+  "kept": [],
+  "scan_status": "completed",
+  "review_status": "completed",
+  "errors": [],
+  "inputs": {
+    "config_sha256": "57eb756b7f9f9f93c77d22e1dc5e64cfe110fccda07abcf3b51a9cb906154c8c",
+    "reshoot": "0.3.15",
+    "stories": [
+      {
+        "sha256": "b7e534c3289a1355333f9f6cf3db30ed74341f3553047830d9830974382ff7c6",
+        "kind": "web"
+      }
+    ],
+    "render_state": {
+      "schema_version": 1,
+      "sha256": "39a93a083a0d0a9ad126d8e9880833c8b136321e53c731beac48cd9d7663cb3b",
+      "files": [
+        {
+          "key": "project",
+          "kind": "project",
+          "path": "reshoot.toml",
+          "sha256": "57eb756b7f9f9f93c77d22e1dc5e64cfe110fccda07abcf3b51a9cb906154c8c"
+        },
+        {
+          "key": "take:0",
+          "kind": "story",
+          "path": "storyboard.toml",
+          "sha256": "b7e534c3289a1355333f9f6cf3db30ed74341f3553047830d9830974382ff7c6"
+        },
+        {
+          "key": "edit",
+          "kind": "edit",
+          "path": "edit.toml",
+          "sha256": "6c3b07df7563b6b188672a64b0bf82bb757c4933ec518743b463e2b8475d7deb"
+        }
+      ]
+    },
+    "capture_state": {
+      "schema_version": 1,
+      "sha256": "39a93a083a0d0a9ad126d8e9880833c8b136321e53c731beac48cd9d7663cb3b",
+      "files": [
+        {
+          "key": "project",
+          "kind": "project",
+          "path": "reshoot.toml",
+          "sha256": "57eb756b7f9f9f93c77d22e1dc5e64cfe110fccda07abcf3b51a9cb906154c8c"
+        },
+        {
+          "key": "take:0",
+          "kind": "story",
+          "path": "storyboard.toml",
+          "sha256": "b7e534c3289a1355333f9f6cf3db30ed74341f3553047830d9830974382ff7c6"
+        },
+        {
+          "key": "edit",
+          "kind": "edit",
+          "path": "edit.toml",
+          "sha256": "6c3b07df7563b6b188672a64b0bf82bb757c4933ec518743b463e2b8475d7deb"
+        }
+      ]
+    },
+    "fixtures": [],
+    "recording_config_sha256": "6e7b7fdd4e5168edd6c71953e5c8785e64375d3883f6864a89cc2c40a6196908",
+    "edit_sha256": "6c3b07df7563b6b188672a64b0bf82bb757c4933ec518743b463e2b8475d7deb",
+    "tracked_diff_sha256": "2dff978b0e2c7723587a9a16f179f94802a5c007ab1456c2ec9ccd7bf68b2a36",
+    "commit": "7179a102e968b588009df9d1003f5eaff2327f3a",
+    "dirty": true,
+    "dirty_index_sha256": "661203df1fd6ff7fd45d3881375fe228a870c03837177ee425fa0ad70af2fde0"
+  },
+  "id": "ccc5d054d44a45ba8b20a00643c4c6a0",
+  "exports": {},
+  "mode": "final",
+  "review": "/Users/mumitkhan/Development/AI/in-browser-model/demos/rubber-duck/takes/runs/ccc5d054d44a45ba8b20a00643c4c6a0/review",
+  "seconds": 279.3,
+  "finished_at": "2026-12-01T15:28:02.993424+00:00",
+  "files": [
+    {
+      "path": "takes/demo.take.json",
+      "sha256": "80f800114b8dee635571e1f2fb2090dfcb28210aaa2e175b883911b1fd11ff92"
+    },
+    {
+      "path": "takes/demo.evidence/load.png",
+      "sha256": "1016323aeb6a51e45eb7e4613230f52d705c5aeafc83da96fe9751b8d6f94ad0"
+    },
+    {
+      "path": "takes/demo.evidence/nogate.png",
+      "sha256": "ec9c7a5fe9f0c80355535cab377f76ef480da94b0273940dd3e223b829eabf4c"
+    },
+    {
+      "path": "takes/demo.evidence/gallery.png",
+      "sha256": "6f5ddb33eca26135a56c197aa47ed58ed3f3d61cef4800ae70253a4b06dfafc3"
+    },
+    {
+      "path": "takes/demo.evidence/gate.png",
+      "sha256": "9dcf6f5673570654418f0786e8ea8d957cb50dd3166a6e8283a5142b405e72af"
+    },
+    {
+      "path": "takes/demo.evidence/bench.png",
+      "sha256": "04af79829fc247b6b700fed1eeab1d69b1b6c25a905bac9abf6dd9eb64792fe2"
+    },
+    {
+      "path": "takes/demo.evidence/clash2.png",
+      "sha256": "d7ad0907a96d25773878a1974f16387626296a66d3316d6fd4d59b9acd3dda5f"
+    },
+    {
+      "path": "takes/demo.evidence/clash1.png",
+      "sha256": "49482a6f8c4d4438a00ff2024d1996978f5b5bb8fddce62d835977aef343bb01"
+    },
+    {
+      "path": "takes/demo.evidence/intro.png",
+      "sha256": "1016323aeb6a51e45eb7e4613230f52d705c5aeafc83da96fe9751b8d6f94ad0"
+    },
+    {
+      "path": "takes/demo.evidence/nogate2.png",
+      "sha256": "2fc52f39e9b96447e1ade7373e7fea0cb23d846040443466d82623adceb88903"
+    },
+    {
+      "path": "takes/demo.evidence/end.png",
+      "sha256": "789b9577c6b70fc01aa4394ac8a788e2e2e1201a5797f82e063f08ac1dd92762"
+    },
+    {
+      "path": "takes/demo.evidence/bench2.png",
+      "sha256": "789b9577c6b70fc01aa4394ac8a788e2e2e1201a5797f82e063f08ac1dd92762"
+    },
+    {
+      "path": "takes/demo.evidence/held.png",
+      "sha256": "4ec651ace26a4b743dce8fd636b2154a5219af32f0af58931e91494751e54570"
+    },
+    {
+      "path": "takes/demo.evidence/done.png",
+      "sha256": "50763e532884a7bc04e8060ed17e1e35dd92d671f38eff1f3aa1d079c5bd788a"
+    },
+    {
+      "path": "takes/demo.evidence/wave.png",
+      "sha256": "f9caa8c8380933a4274c34c721cdadecc9104ba0d71bdd64fe52191e9566f971"
+    },
+    {
+      "path": "takes/demo.evidence/w4.png",
+      "sha256": "aedd6fb3490ab27090ab5306c01dd5670b4cc63f4587ae845f81673ad044a928"
+    },
+    {
+      "path": "takes/demo.evidence/open.png",
+      "sha256": "8787ad16a0758ce3f31d0bc021b30d1c94ba3bd681970db8867b8d31a49a9c25"
+    },
+    {
+      "path": "takes/demo.evidence/w5.png",
+      "sha256": "f98b2ad66e6aa949d41d7f6b04fe5c2bb073cd58168f3b1253dcb3c2ea624436"
+    },
+    {
+      "path": "takes/demo.evidence/w2.png",
+      "sha256": "ec7a98c5c7415f66c74ac082addd7f9fe764c4893efc436300263d8b3eb9e224"
+    },
+    {
+      "path": "takes/demo.evidence/play.png",
+      "sha256": "2d412c92470b70ac46b581d4a18ee79e2709e5734604dc49e383c17408c754a7"
+    },
+    {
+      "path": "takes/demo.evidence/w3.png",
+      "sha256": "740bc341339aa502f76e1af1b7d968005339e11434a70de87ebbe875dcfdb02e"
+    }
+  ],
+  "expectations_status": "passed",
+  "expectations_count": 19,
+  "record": true
+}

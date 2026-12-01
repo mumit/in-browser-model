@@ -26,6 +26,7 @@
   --data: #0d7f86;
   --bench: #d9480f;
   --voice: #3b5bdb;
+  --duck: #9a6700;
   --display: "Bricolage Grotesque", "Inter", system-ui, sans-serif;
   --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
@@ -34,7 +35,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #0e1311; --card: #161d1a; --ink: #e5ece8; --muted: #95a59e; --line: #26302c;
-    --ok: #46c27f; --warn: #f2b830; --golf: #3fa565; --narrator: #ff6b5e; --slides: #3cc47c; --phone: #ff8a4c; --debate: #9d8cff; --outage: #ff5a5f; --data: #3cc4c9; --bench: #ff7a3d; --voice: #7b93ff;
+    --ok: #46c27f; --warn: #f2b830; --golf: #3fa565; --narrator: #ff6b5e; --slides: #3cc47c; --phone: #ff8a4c; --debate: #9d8cff; --outage: #ff5a5f; --data: #3cc4c9; --bench: #ff7a3d; --voice: #7b93ff; --duck: #ffc93c;
     color-scheme: dark;
   }
 }
@@ -72,9 +73,8 @@ h1 em { font-style: normal; background: linear-gradient(90deg, var(--golf), var(
 @media (prefers-color-scheme: dark) { .open { color: #0e1311; } }
 .src { color: var(--muted); font-size: 14px; }
 a:focus-visible { outline: 2px solid var(--accent, var(--ink)); outline-offset: 3px; }
-.app.more { background: transparent; border-style: dashed; align-content: center; padding: 22px 0; grid-column: 1 / -1; }
-@media (max-width: 980px) { .app.more { grid-column: span 1; } }
-@media (max-width: 640px) { .app.more { grid-column: 1 / -1; } }
+.app.more { background: transparent; border-style: dashed; align-content: center; padding: 22px 0; grid-column: span 2; }
+@media (max-width: 980px) { .app.more { grid-column: 1 / -1; } }
 .notes { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: grid; gap: 10px; }
 .notes h2 { font: 800 22px/1.1 var(--display); margin: 0; }
 .notes ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; max-width: 75ch; }
@@ -89,7 +89,7 @@ footer a { color: inherit; }
   <header class="hero">
     <span class="eyebrow">No server · no API keys · runs on your GPU</span>
     <h1>In-Browser <em>Model Lab</em></h1>
-    <p class="lede">Nine small apps and games where the AI runs on your own laptop, inside the browser tab. Nothing you type or say leaves your machine.</p>
+    <p class="lede">Ten small apps and games where the AI runs on your own laptop, inside the browser tab. Nothing you type or say leaves your machine.</p>
     <div class="check" id="check" aria-label="Browser check">
       <span class="chip" id="cGPU">Checking WebGPU…</span>
       <span class="chip" id="cCache">Checking model cache…</span>
@@ -228,10 +228,23 @@ footer a { color: inherit; }
       <div class="links"><a class="open" href="page-by-voice/page-by-voice.html">Open</a><a class="src" href="page-by-voice/PROMPT.md">Rebuild prompt</a></div>
     </article>
 
+    <article class="app" style="--accent: var(--duck)">
+      <div class="art" aria-hidden="true"><svg viewBox="0 0 320 116" preserveAspectRatio="xMidYMid meet">
+        <g transform="translate(22 22) scale(.72)"><path d="M14 64c0-12 9-20 22-20h7c-5-4-7-9-7-14 0-11 9-19 21-19s21 8 21 19c0 5-2 9-4 12 9 4 13 11 13 20 0 16-17 26-37 26S14 79 14 64z" fill="#f2b705"/><path d="M77 27l18 3-16 9z" fill="#f08c00"/><circle cx="66" cy="25" r="4" fill="#1d1400"/><path d="M28 66c8 7 22 8 33 2" fill="none" stroke="#a86f00" stroke-width="3.5" stroke-linecap="round"/></g>
+        <rect x="104" y="18" width="200" height="80" rx="10" fill="var(--card)" stroke="var(--duck)" stroke-width="2"/><path d="M104 44 l-10 6 10 4" fill="var(--card)" stroke="var(--duck)" stroke-width="2" stroke-linejoin="round"/>
+        <g font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600"><text x="116" y="38" fill="var(--muted)">0:08 cache is per-user</text><text x="116" y="56" fill="var(--muted)">2:26 cache is shared</text><text x="116" y="78" fill="#c2362f">clash 1.00 · which is it?</text></g>
+      </svg></div>
+      <span class="kind">Experiment</span>
+      <h2>Rubber Duck</h2>
+      <p>Explain a design out loud. The duck stays quiet until two things you said can’t both be true, or you wave your hands. No chatbot: two small models, with every score shown.</p>
+      <div class="meta"><span>~113–300 MB</span><span>mic optional</span></div>
+      <div class="links"><a class="open" href="rubber-duck/rubber-duck.html">Open</a><a class="src" href="rubber-duck/PROMPT.md">Rebuild prompt</a></div>
+    </article>
+
     <article class="app more" style="--accent: var(--muted)">
       <span class="kind">Next</span>
       <h2>What should we build?</h2>
-      <p>A rubber duck that interrupts, a privacy filter for cloud AI, a model that knows when to ask for help, and more, with notes on how each would work.</p>
+      <p>A privacy filter for cloud AI, a model that knows when to ask for help, private image descriptions, and more, with notes on how each would work.</p>
       <div class="links"><a class="src" href="IDEAS.md">Read the ideas list →</a></div>
     </article>
   </section>
