@@ -1,0 +1,779 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask Your Data</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: an analyst's notebook. The data and the question on the left, each answer as a card with its SQL showing; a side rail for the model, what the model is shown, and the last turn under the hood. */
+:root {
+  --bg: #f1f4f6;
+  --card: #ffffff;
+  --card2: #f6f8fa;
+  --ink: #142029;
+  --muted: #5a6872;
+  --line: #d6dde3;
+  --data: #0d7f86;
+  --data-ink: #ffffff;
+  --kw: #8a4fd0;
+  --str: #a6610a;
+  --num: #0d7f86;
+  --bad: #c2362f;
+  --ok: #1c7c4a;
+  --display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1418; --card: #141d22; --card2: #19242a; --ink: #e3ebef; --muted: #93a3ac; --line: #263239;
+    --data: #3cc4c9; --data-ink: #06191b; --kw: #c49bff; --str: #f0b45c; --num: #3cc4c9; --bad: #ff7a70; --ok: #4fcf8a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] { --bg: #0d1418; --card: #141d22; --card2: #19242a; --ink: #e3ebef; --muted: #93a3ac; --line: #263239; --data: #3cc4c9; --data-ink: #06191b; --kw: #c49bff; --str: #f0b45c; --num: #3cc4c9; --bad: #ff7a70; --ok: #4fcf8a; color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--body); padding: 22px max(16px, env(safe-area-inset-right, 0px)) 48px max(16px, env(safe-area-inset-left, 0px)); }
+.wrap { max-width: 1200px; margin: 0 auto; display: grid; gap: 18px; }
+select, button, input, textarea { font: inherit; color: inherit; }
+select, input[type=text] { background: var(--card2); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; min-width: 0; max-width: 100%; }
+button { border: 1px solid var(--line); background: var(--card2); border-radius: 6px; padding: 8px 14px; cursor: pointer; font-weight: 600; }
+button.primary { background: var(--data); color: var(--data-ink); border-color: var(--data); }
+button.small { font-size: 13px; padding: 5px 10px; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+:is(button, select, input, textarea, a):focus-visible { outline: 2px solid var(--data); outline-offset: 2px; }
+.lbl { font: 600 11.5px/1 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.hint { color: var(--muted); font-size: 13px; margin: 0; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.pad { padding: 16px; display: grid; gap: 12px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.spread { justify-content: space-between; }
+
+/* Header */
+header { display: grid; gap: 6px; }
+h1 { font: 700 clamp(34px, 5.6vw, 54px)/1 var(--display); margin: 0; letter-spacing: -0.03em; display: flex; align-items: center; gap: 12px; }
+h1 svg { width: .82em; height: .82em; flex: none; }
+.tag { color: var(--muted); max-width: 70ch; margin: 0; font-size: 16px; }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
+main, aside { display: grid; gap: 18px; min-width: 0; }
+/* Narrow screens: one column, with the model loader right after the data so nobody scrolls past every answer to find it. */
+@media (max-width: 980px) {
+  .layout { display: flex; flex-direction: column; }
+  main, aside { display: contents; }
+  #dataCard { order: 1; } #modelCard { order: 2; } #askCard { order: 3; } #answers { order: 4; } #seenCard { order: 5; } #underCard { order: 6; } #howCard { order: 7; }
+}
+
+/* Data card */
+.cols { display: flex; flex-wrap: wrap; gap: 6px; }
+.col { font: 500 12.5px/1.2 var(--mono); padding: 6px 8px; border-radius: 6px; background: var(--card2); border: 1px solid var(--line); display: inline-flex; gap: 6px; align-items: baseline; max-width: 100%; }
+.col b { font-weight: 600; overflow-wrap: anywhere; }
+.col i { font-style: normal; color: var(--muted); font-size: 11px; }
+.dsname { font: 700 20px/1.1 var(--display); }
+.drop { border: 2px dashed var(--line); border-radius: 10px; padding: 12px 14px; color: var(--muted); font-size: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+body.dragging .drop { border-color: var(--data); background: color-mix(in srgb, var(--data) 8%, transparent); color: var(--ink); }
+.peek { overflow-x: auto; }
+
+/* Ask */
+.ask form { display: flex; gap: 8px; flex-wrap: wrap; }
+.ask input { flex: 1; min-width: 200px; font-size: 17px; padding: 11px 12px; background: var(--card); }
+.talk[aria-pressed="true"] { background: var(--bad); color: #fff; border-color: var(--bad); }
+.chips { display: grid; gap: 8px; }
+.chiprow { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.chips button { font: 500 13px/1.2 var(--body); padding: 6px 10px; border-radius: 999px; text-align: left; }
+.chips button.hard { border-style: dashed; }
+.chips .lbl { min-width: 56px; }
+
+/* Answers */
+#answers { display: grid; gap: 16px; }
+.answer { display: grid; gap: 12px; padding: 16px; }
+.answer.busy { border-color: color-mix(in srgb, var(--data) 50%, var(--line)); }
+.q { font: 700 19px/1.3 var(--display); margin: 0; overflow-wrap: anywhere; }
+.q::before { content: "“"; color: var(--data); } .q::after { content: "”"; color: var(--data); }
+.q.manual::before, .q.manual::after { content: none; }
+.meta { font: 12px/1.4 var(--mono); color: var(--muted); }
+.sqlbox { border: 1px solid var(--line); border-radius: 8px; background: var(--card2); overflow: hidden; }
+.sqlhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+pre.sql, textarea.sql { margin: 0; font: 13.5px/1.55 var(--mono); padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; min-height: 3.2em; }
+textarea.sql { width: 100%; border: 0; background: var(--card); resize: vertical; display: block; min-height: 7em; }
+.sql .k { color: var(--kw); font-weight: 600; } .sql .s { color: var(--str); } .sql .n { color: var(--num); }
+.sql .cursor { display: inline-block; width: .55em; height: 1.1em; vertical-align: -0.2em; background: var(--data); animation: blink 1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.badge { font: 600 10.5px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; padding: 4px 6px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); }
+.badge.model { border-color: var(--data); color: var(--data); }
+.badge.you { border-color: var(--kw); color: var(--kw); }
+.badge.fixed { border-color: var(--str); color: var(--str); }
+.err { font: 13px/1.45 var(--mono); color: var(--bad); overflow-wrap: anywhere; margin: 0; }
+.retry { border-left: 3px solid var(--bad); padding: 4px 0 4px 10px; display: grid; gap: 6px; }
+.retry pre.sql { padding: 0; min-height: 0; background: none; opacity: .75; }
+.big { display: grid; gap: 2px; }
+.big b { font: 700 clamp(36px, 6vw, 52px)/1 var(--display); letter-spacing: -0.02em; color: var(--data); font-variant-numeric: tabular-nums; }
+.big span { color: var(--muted); font: 13px var(--mono); }
+.big b.label { color: var(--ink); }
+.result { display: grid; gap: 12px; min-width: 0; }
+.tablewrap { overflow-x: auto; max-height: 340px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font: 600 11px var(--mono); letter-spacing: .04em; color: var(--muted); position: sticky; top: 0; background: var(--card); }
+td.num, th.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+tr:last-child td { border-bottom: 0; }
+svg.chart { width: 100%; height: auto; display: block; overflow: visible; }
+.bars { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: 6px 10px; align-items: center; font-size: 13.5px; }
+.bars .bl { text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 22ch; }
+.bars .bt { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.bars .bt i { display: block; height: 18px; border-radius: 3px; background: var(--data); opacity: .72; flex: none; }
+.bars .bt i.top { opacity: 1; }
+.bars .bt span { font: 12px var(--mono); color: var(--muted); white-space: nowrap; }
+.prov { font-size: 13px; color: var(--muted); }
+.prov::before { content: "✓"; color: var(--ok); font-weight: 700; margin-right: 6px; }
+.renamed { font-size: 13px; color: var(--muted); margin: 0; }
+.renamed code { font: 12px var(--mono); }
+.prov.none::before { content: none; }
+.empty { text-align: center; padding: 28px 16px; color: var(--muted); border: 1px dashed var(--line); border-radius: 12px; }
+
+/* Rail */
+.status { font: 12px/1.4 var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+.bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--data); transition: width .2s; }
+.f { display: grid; gap: 4px; min-width: 0; }
+.f label { font-size: 13px; color: var(--muted); }
+pre.under { margin: 0; font: 12px/1.5 var(--mono); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 300px; overflow-y: auto; color: var(--muted); }
+pre.under b { color: var(--ink); font-weight: 600; }
+details summary { cursor: pointer; font-weight: 600; }
+details li { font-size: 14px; color: var(--muted); }
+details ul { padding-left: 18px; margin: 8px 0 0; display: grid; gap: 6px; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 6px; font-weight: 600; z-index: 10; max-width: calc(100vw - 32px); }
+@media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } .sql .cursor { animation: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="13" width="5" height="9" rx="1" fill="var(--data)" opacity=".45"/><rect x="9.5" y="7" width="5" height="15" rx="1" fill="var(--data)" opacity=".7"/><rect x="17" y="2" width="5" height="20" rx="1" fill="var(--data)"/></svg>Ask Your Data</h1>
+    <p class="tag">Ask a question about a spreadsheet. A small model writes the SQL and DuckDB runs it, both in this tab. Every number comes from the data, and you can see exactly how it was worked out.</p>
+  </header>
+
+  <div class="layout">
+    <main>
+      <section class="card pad" id="dataCard" aria-label="Data">
+        <div class="row spread">
+          <span class="lbl">Data</span>
+          <div class="row">
+            <label class="hint" for="dataset">Dataset</label>
+            <select id="dataset">
+              <option value="signups">Sample: app signups</option>
+              <option value="incidents">Sample: on-call incidents</option>
+              <option value="file" disabled>Your CSV</option>
+            </select>
+          </div>
+        </div>
+        <div class="row spread"><span class="dsname" id="dsname">Loading DuckDB…</span><button type="button" class="small" id="peekBtn" disabled>Show first rows</button></div>
+        <div class="cols" id="cols" aria-label="Columns"></div>
+        <p class="renamed" id="renamed" hidden></p>
+        <div class="peek" id="peek" hidden></div>
+        <div class="drop" id="drop">
+          <span>Drop a CSV anywhere on the page. It stays on your computer.</span>
+          <label class="row"><button type="button" class="small" id="pick">Open a CSV…</button><input type="file" id="file" accept=".csv,.tsv,.txt,text/csv" hidden></label>
+        </div>
+      </section>
+
+      <section class="card pad ask" id="askCard" aria-label="Ask">
+        <form id="form" autocomplete="off">
+          <input type="text" id="q" placeholder="Ask a question, e.g. signups by city last week, top five" aria-label="Question" spellcheck="false">
+          <button type="submit" class="primary" id="askBtn">Ask</button>
+          <button type="button" id="talk" class="talk" aria-pressed="false" title="Loads Whisper (~80 MB) the first time">Hold to talk</button>
+        </form>
+        <div class="chips" id="chips" aria-label="Example questions"></div>
+        <div class="row spread">
+          <p class="hint" id="askHint">Load a model to ask in plain English. You can also write SQL yourself.</p>
+          <button type="button" class="small" id="writeSql">Write SQL yourself</button>
+        </div>
+      </section>
+
+      <section id="answers" aria-label="Answers" aria-live="polite">
+        <div class="empty" id="empty">Answers appear here, newest first, each with the SQL that produced it.</div>
+      </section>
+    </main>
+
+    <aside>
+      <section class="card pad" id="modelCard" aria-label="Model">
+        <span class="lbl">Model</span>
+        <div class="f"><label for="model">SQL writer</label>
+          <select id="model">
+            <option value="onnx-community/Qwen2.5-Coder-1.5B-Instruct">Qwen2.5-Coder 1.5B · ~1.3 GB, faster</option>
+            <option value="onnx-community/Qwen2.5-Coder-3B-Instruct">Qwen2.5-Coder 3B · ~2.4 GB, more accurate</option>
+          </select>
+        </div>
+        <div class="row"><button type="button" class="primary" id="load">Load model</button></div>
+        <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+        <div class="status" id="status">No model loaded. DuckDB is ready for SQL you write yourself.</div>
+      </section>
+
+      <section class="card pad" id="seenCard" aria-label="What the model sees">
+        <span class="lbl">What the model sees</span>
+        <p class="hint">This profile, a few rules and four worked examples on a made-up table. It never sees the rows. DuckDB reads those.</p>
+        <pre class="under" id="seen">Loading…</pre>
+      </section>
+
+      <section class="card pad" id="underCard" aria-label="Under the hood">
+        <span class="lbl">Under the hood · last question</span>
+        <pre class="under" id="under">Each question shows up here: the model's raw reply, the SQL it extracted, the safety check, DuckDB's result or error, and the timings.</pre>
+      </section>
+
+      <section class="card pad" id="howCard">
+        <details>
+          <summary>How it works</summary>
+          <ul>
+            <li><b>DuckDB runs in this tab.</b> It's a full SQL database compiled to WebAssembly. Your CSV is read locally and never uploaded.</li>
+            <li><b>The model writes, it doesn't answer.</b> A small coding model (Qwen2.5-Coder) gets the table's profile, a few rules, four worked examples on a made-up <code>orders</code> table, and your question. It replies with one SQL query, using greedy decoding so the same question gives the same query.</li>
+            <li><b>Read-only.</b> Only a single <code>SELECT</code> or <code>WITH</code> query runs. Anything that writes, loads extensions or reads other files is refused.</li>
+            <li><b>One retry.</b> If DuckDB rejects the query, the error goes back to the model once and it gets one chance to fix it. Both tries stay visible.</li>
+            <li><b>Real numbers, maybe the wrong question.</b> The numbers can't be made up, but the model can still misread your question: the wrong column, a filter it forgot, a date range it guessed. That's why the SQL is always shown, and you can edit and rerun it.</li>
+            <li><b>Model size matters.</b> On 28 test questions with known answers, the 1.5B model got 22 right and the 3B got 24, taking about twice as long. A 0.5B model got about 5, and kept inventing columns that don't exist.</li>
+            <li><b>Without WebGPU</b> it falls back to an int8 copy of the model on the CPU. That's much slower, and in testing it wrote noticeably worse SQL: same question, different query.</li>
+            <li><b>Relative dates</b> like "last week" are measured from the newest date in the data, not from today.</li>
+            <li>Everything runs in this tab. Nothing leaves your computer.</li>
+          </ul>
+        </details>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script type="module">
+// ================= Sample data (seeded, so every visit gets the same rows) =================
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const pick = (r, weights) => { let x = r() * Object.values(weights).reduce((a, b) => a + b, 0); for (const [k, w] of Object.entries(weights)) { x -= w; if (x <= 0) return k; } return Object.keys(weights).at(-1); };
+const iso = d => d.toISOString().slice(0, 10);
+const START = Date.UTC(2026, 0, 1), DAYS = 181; // Jan 1 to Jun 30, 2026
+
+function signupsCSV() {
+  const r = rng(42), rows = ["user_id,signup_date,city,province,plan,channel,seats,monthly_revenue,churned"];
+  const cities = { Toronto: 22, Vancouver: 14, Montreal: 14, Calgary: 10, Ottawa: 9, Edmonton: 8, Winnipeg: 6, "Quebec City": 6, Halifax: 6, Victoria: 5 };
+  const prov = { Toronto: "ON", Ottawa: "ON", Vancouver: "BC", Victoria: "BC", Montreal: "QC", "Quebec City": "QC", Calgary: "AB", Edmonton: "AB", Winnipeg: "MB", Halifax: "NS" };
+  let id = 10001;
+  for (let d = 0; d < DAYS; d++) {
+    const day = new Date(START + d * 864e5), dow = day.getUTCDay(), month = day.getUTCMonth();
+    const n = Math.round((14 + d * 0.09) * (dow === 0 || dow === 6 ? 0.6 : 1) * (0.8 + r() * 0.4));
+    for (let i = 0; i < n; i++) {
+      const city = pick(r, cities);
+      const channel = pick(r, { Search: 35, Referral: 20, Social: 20, Podcast: month === 4 ? 30 : 8, Event: city === "Toronto" && month === 2 ? 40 : 12 });
+      const plan = pick(r, { Free: 60, Pro: 30, Team: channel === "Referral" ? 22 : 10 });
+      const seats = plan === "Team" ? 2 + Math.floor(r() * r() * 24) : 1;
+      const revenue = plan === "Pro" ? 12 : plan === "Team" ? 9 * seats : 0;
+      const churned = r() < ({ Free: 0.35, Pro: 0.12, Team: 0.06 }[plan] + (channel === "Social" ? 0.08 : 0));
+      rows.push([id++, iso(day), city, prov[city], plan, channel, seats, revenue.toFixed(2), churned].join(","));
+    }
+  }
+  return rows.join("\n");
+}
+function incidentsCSV() {
+  const r = rng(7), rows = ["incident_id,opened_at,service,severity,minutes_to_resolve,root_cause,on_call,customer_impact"];
+  const people = ["Priya", "Sam", "Alex", "Jordan", "Morgan", "Chen"];
+  let id = 1;
+  for (let d = 0; d < DAYS; d++) {
+    const day = new Date(START + d * 864e5), dow = day.getUTCDay();
+    const n = Math.floor(r() * (dow === 5 ? 8 : dow === 0 || dow === 6 ? 3 : 6));
+    for (let i = 0; i < n; i++) {
+      const service = pick(r, { checkout: 18, auth: 14, search: 16, payments: 15, notifications: 20, "api-gateway": 17 });
+      const severity = pick(r, { "SEV-1": 8, "SEV-2": 30, "SEV-3": 62 });
+      const cause = pick(r, { deploy: dow === 5 ? 55 : 28, config: 20, capacity: ["checkout", "payments"].includes(service) ? 25 : 10, dependency: 15, network: 10, unknown: 8 });
+      const base = { "SEV-1": 95, "SEV-2": 48, "SEV-3": 26 }[severity];
+      const minutes = Math.max(4, Math.round(base * Math.exp((r() - 0.5) * 1.4) * (cause === "unknown" ? 1.6 : 1)));
+      const hour = Math.floor(r() < 0.7 ? 9 + r() * 9 : r() * 24), min = Math.floor(r() * 60), sec = Math.floor(r() * 60);
+      const ts = `${iso(day)} ${String(hour).padStart(2, "0")}:${String(min).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+      const onCall = people[Math.floor((d + 3) / 7) % people.length]; // weekly rotation, starting Monday
+      const impact = severity === "SEV-1" || r() < (severity === "SEV-2" ? 0.6 : 0.15);
+      rows.push([`INC-${String(id++).padStart(4, "0")}`, ts, service, severity, minutes, cause, onCall, impact].join(","));
+    }
+  }
+  return rows.join("\n");
+}
+const SAMPLES = {
+  signups: { table: "signups", file: "signups.csv", make: signupsCSV, title: "App signups",
+    easy: ["How many signups were there in total?", "Signups by city last week, top five", "Which channel brought in the most Team plan revenue?", "Signups per month"],
+    hard: ["How many Event signups were in Toronto in March?", "Which city grew the most from Q1 to Q2?"] },
+  incidents: { table: "incidents", file: "incidents.csv", make: incidentsCSV, title: "On-call incidents",
+    easy: ["Which service had the most SEV-1 incidents?", "Average minutes to resolve by severity", "Which day of the week has the most deploy incidents?", "Who resolved incidents fastest on average?"],
+    hard: ["What percentage of incidents had customer impact?", "How many incidents happened before 9 a.m. or after 6 p.m.?"] },
+};
+
+// ================= DuckDB (loads with the page; ~7 MB, no model needed) =================
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
+let duck = null, db = null, conn = null;
+let DS = null; // { table, title, rows, cols:[{name,type,summary}], schema, today }
+async function startDuck() {
+  duck = await import("https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/+esm");
+  const bundle = await duck.selectBundle(duck.getJsDelivrBundles());
+  const workerUrl = URL.createObjectURL(new Blob([`importScripts("${bundle.mainWorker}");`], { type: "text/javascript" }));
+  db = new duck.AsyncDuckDB(new duck.VoidLogger(), new Worker(workerUrl));
+  await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
+  URL.revokeObjectURL(workerUrl);
+  await db.open({ query: { castBigIntToDouble: true, castDecimalToDouble: true } });
+  conn = await db.connect();
+}
+
+// Arrow → plain rows, with dates as YYYY-MM-DD and timestamps as YYYY-MM-DD HH:MM.
+function toRows(res) {
+  const fields = res.schema.fields.map(f => ({ name: f.name, t: String(f.type) }));
+  const kind = t => /^Date/i.test(t) ? "date" : /^Timestamp/i.test(t) ? "ts" : /Int|Float|Decimal|Double/i.test(t) ? "num" : /Bool/i.test(t) ? "bool" : "text";
+  fields.forEach(f => f.kind = kind(f.t));
+  const rows = res.toArray().map(r => fields.map(f => {
+    let v = r[f.name];
+    if (v == null) return null;
+    if (typeof v === "bigint") v = Number(v);
+    if (f.kind === "date") return iso(new Date(v));
+    if (f.kind === "ts") return new Date(v).toISOString().slice(0, 16).replace("T", " ");
+    if (f.kind === "num") return Number(v);
+    if (f.kind === "bool") return Boolean(v);
+    return typeof v === "object" ? JSON.stringify(v) : String(v);
+  }));
+  return { fields, rows };
+}
+const q = async sql => toRows(await conn.query(sql));
+const ident = n => /^[a-z_][a-z0-9_]*$/.test(n) ? n : `"${n.replace(/"/g, '""')}"`;
+const sqlStr = s => `'${String(s).replace(/'/g, "''")}'`;
+
+// Column names like "Total ($)" trip up a small model (it writes total($)), so every column gets a plain snake_case name.
+function plainNames(names) {
+  const used = new Set();
+  return names.map((n, i) => {
+    let p = n.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || `column_${i + 1}`;
+    if (/^\d/.test(p)) p = "c_" + p;
+    let q = p, k = 2; while (used.has(q)) q = `${p}_${k++}`;
+    used.add(q); return q;
+  });
+}
+async function loadTable(table, title, source) {
+  await conn.query(`DROP TABLE IF EXISTS ${ident(table)}`);
+  const raw = `read_csv(${sqlStr(source)}, header = true, sample_size = -1)`;
+  const orig = (await q(`DESCRIBE SELECT * FROM ${raw}`)).rows.map(r => r[0]), plain = plainNames(orig);
+  const renamed = orig.map((n, i) => [n, plain[i]]).filter(([a, b]) => a !== b);
+  await conn.query(`CREATE TABLE ${ident(table)} AS SELECT ${orig.map((n, i) => `"${n.replace(/"/g, '""')}" AS ${plain[i]}`).join(", ")} FROM ${raw}`);
+  const info = await q(`DESCRIBE ${ident(table)}`);
+  const n = (await q(`SELECT COUNT(*) AS n FROM ${ident(table)}`)).rows[0][0];
+  const cols = [];
+  let today = null;
+  for (const [name, type] of info.rows) {
+    const c = ident(name), col = { name, type, summary: "" };
+    if (/VARCHAR/.test(type)) {
+      const k = (await q(`SELECT COUNT(DISTINCT ${c}) FROM ${ident(table)}`)).rows[0][0];
+      const top = (await q(`SELECT ${c} FROM ${ident(table)} WHERE ${c} IS NOT NULL GROUP BY 1 ORDER BY COUNT(*) DESC, 1 LIMIT ${k <= 12 ? 12 : 3}`)).rows.map(r => r[0]);
+      col.summary = k <= 12 ? `${k} values: ${top.map(sqlStr).join(", ")}` : `${k} distinct, e.g. ${top.map(sqlStr).join(", ")}`;
+      col.short = k <= 12 ? `${k} values` : `${k} distinct`;
+    } else if (/INT|DOUBLE|FLOAT|DECIMAL|REAL/.test(type)) {
+      const [mn, mx] = (await q(`SELECT MIN(${c}), MAX(${c}) FROM ${ident(table)}`)).rows[0];
+      col.summary = `from ${fmtNum(mn)} to ${fmtNum(mx)}`; col.short = `${fmtNum(mn)}–${fmtNum(mx)}`;
+    } else if (/DATE|TIMESTAMP/.test(type)) {
+      const [mn, mx] = (await q(`SELECT MIN(${c}), MAX(${c}) FROM ${ident(table)}`)).rows[0];
+      col.summary = `from ${mn} to ${mx}`; col.short = `${String(mn).slice(0, 10)} → ${String(mx).slice(0, 10)}`;
+      if (!today || String(mx) > today) today = String(mx).slice(0, 10);
+    } else if (/BOOL/.test(type)) { col.summary = "true or false"; col.short = "true/false"; }
+    cols.push(col);
+  }
+  DS = { table, title, rows: n, cols, today, renamed };
+  DS.schema = schemaText(DS);
+  renderData();
+}
+function schemaText(ds) {
+  const lines = [`Table: ${ident(ds.table)} (${ds.rows.toLocaleString("en-US")} rows)`, "Columns:"];
+  for (const c of ds.cols) lines.push(`- ${ident(c.name)} ${c.type}${c.summary ? ": " + c.summary : ""}`);
+  if (ds.today) lines.push(`The data ends on ${ds.today}. For "last week" or "last 30 days", count back from DATE '${ds.today}', not CURRENT_DATE.`);
+  return lines.join("\n");
+}
+
+// ================= Model: writes one SQL query =================
+let T = null, tok = null, llm = null, backend = "", modelName = "", busy = false;
+const KEY = "ask-your-data-v1";
+let prefs = { model: "onnx-community/Qwen2.5-Coder-1.5B-Instruct", dataset: "signups" };
+try { prefs = Object.assign(prefs, JSON.parse(localStorage.getItem(KEY)) || {}); } catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch {} };
+if (![...$("model").options].some(o => o.value === prefs.model)) prefs.model = "onnx-community/Qwen2.5-Coder-1.5B-Instruct";
+$("model").value = prefs.model;
+function setStatus(msg, pct) { $("status").textContent = msg; if (pct != null) $("bar").style.width = pct + "%"; }
+const TJS = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2";
+// Tested in Chrome on an Apple GPU with Transformers.js 4.3.2: q4f16 writes sensible SQL on WebGPU, while the 1.5B q4
+// file (1.9 GB) fails to create a session (std::bad_alloc) on both backends. On the CPU, q4f16 loads but fails on its
+// first run, and int8 works (slowly).
+const attempts = hasGPU => hasGPU ? [["webgpu", "q4f16"], ["webgpu", "q4"], ["wasm", "int8"]] : [["wasm", "int8"]];
+const isNetErr = e => /network|fetch|ERR_|load failed|connection|timed? ?out/i.test(String(e?.message || e));
+async function withRetry(fn, label) {
+  for (let i = 0; ; i++) {
+    try { return await fn(); }
+    catch (e) { if (!isNetErr(e) || i >= 3) throw e; setStatus(`${label}: connection dropped, retrying (${i + 1}/3)…`, null); await new Promise(r => setTimeout(r, 1500 * (i + 1))); }
+  }
+}
+function tracker(label) {
+  const files = {};
+  return e => {
+    if (e.status === "progress" && e.total) {
+      files[e.file] = [e.loaded, e.total];
+      const [l, t] = Object.values(files).reduce((a, [x, y]) => [a[0] + x, a[1] + y], [0, 0]);
+      setStatus(`${label}: ${e.file} · ${(l / 1e6).toFixed(0)} / ${(t / 1e6).toFixed(0)} MB`, Math.round(100 * l / t));
+    }
+  };
+}
+$("load").onclick = async () => {
+  const btn = $("load"); btn.disabled = true; btn.textContent = "Loading…"; $("model").disabled = true;
+  try {
+    T = T || await import(TJS);
+    const id = prefs.model;
+    let hasGPU = false; try { hasGPU = !!(navigator.gpu && await navigator.gpu.requestAdapter()); } catch {}
+    tok = await withRetry(() => T.AutoTokenizer.from_pretrained(id), "Model");
+    let err; llm = null;
+    for (const [device, dtype] of attempts(hasGPU)) {
+      try {
+        llm = await withRetry(() => T.AutoModelForCausalLM.from_pretrained(id, { device, dtype, progress_callback: tracker("Model") }), "Model");
+        setStatus(`Checking ${device}/${dtype}…`, null);
+        // Warm-up: some formats load but fail on the first run (fp16 on the CPU backend), so try one token now.
+        const w = tok.apply_chat_template([{ role: "user", content: "SELECT 1" }], { add_generation_prompt: true, return_dict: true });
+        await llm.generate({ ...w, max_new_tokens: 1, do_sample: false });
+        backend = `${device}/${dtype}`; break;
+      }
+      catch (e) { err = e; console.warn(device, dtype, e); try { await llm?.dispose(); } catch {} llm = null; if (isNetErr(e)) throw e; }
+    }
+    if (!llm) throw err;
+    modelName = id.split("/")[1].replace("-Instruct", "");
+    setStatus(`Ready · ${modelName} on ${backend}.${backend.startsWith("wasm") ? " No WebGPU, so it runs on the CPU: expect a minute or more per question, and more wrong queries than on a GPU." : ""}`, 100);
+    btn.textContent = "Loaded"; $("model").disabled = false;
+    $("askHint").textContent = "Ask in plain English, or write SQL yourself.";
+    $("q").focus();
+  } catch (e) {
+    console.error(e); setStatus(`Couldn't load: ${e?.message || e}. You can still write SQL yourself.`, 0);
+    btn.disabled = false; btn.textContent = "Retry"; $("model").disabled = false;
+  }
+};
+$("model").onchange = e => { prefs.model = e.target.value; save(); llm = null; $("load").disabled = false; $("load").textContent = "Load model"; setStatus("Model changed. Load it to ask questions.", 0); };
+
+const SYSTEM = `You write DuckDB SQL for one table. Reply with one query in a \`\`\`sql block and nothing else.
+Rules:
+- Use only the listed columns. Copy text values exactly as listed, including case.
+- For "by X", "per X", "which X" or "who": select X first, GROUP BY it, and select the number too.
+- For "top N", "most" or "highest": ORDER BY the number DESC with LIMIT N (LIMIT 1 for "which" or "who"). For "fastest", "lowest" or "least": ORDER BY the number ASC.
+- Filter by date only when the question names a period.
+- Round averages and percentages with ROUND(x, 1).
+DuckDB functions: date_trunc('month', d), dayname(d), hour(ts), quarter(d), median(x), DATE '2025-12-31' - INTERVAL 7 DAY, COUNT(*) FILTER (WHERE condition).`;
+// Worked examples on a made-up table, so the model sees DuckDB idioms without seeing the real questions' answers.
+const EXAMPLE_SCHEMA = `Table: orders (12,480 rows)
+Columns:
+- order_id BIGINT: from 1 to 12,480
+- order_date DATE: from 2025-01-01 to 2025-12-31
+- store VARCHAR: 3 values: 'North', 'South', 'East'
+- product VARCHAR: 4 values: 'Tea', 'Coffee', 'Cake', 'Juice'
+- amount DOUBLE: from 2 to 48
+- refunded BOOLEAN: true or false
+The data ends on 2025-12-31. For "last week" or "last 30 days", count back from DATE '2025-12-31', not CURRENT_DATE.`;
+const EXAMPLES = [
+  ["Revenue by store in the last 30 days", "SELECT store, SUM(amount) AS revenue\nFROM orders\nWHERE order_date > DATE '2025-12-31' - INTERVAL 30 DAY\nGROUP BY store\nORDER BY revenue DESC"],
+  ["Which product has the highest refund rate?", "SELECT product, ROUND(100.0 * COUNT(*) FILTER (WHERE refunded) / COUNT(*), 1) AS refund_pct\nFROM orders\nGROUP BY product\nORDER BY refund_pct DESC\nLIMIT 1"],
+  ["Orders per week", "SELECT date_trunc('week', order_date) AS week, COUNT(*) AS orders\nFROM orders\nGROUP BY week\nORDER BY week"],
+  ["How many orders were placed on weekends?", "SELECT COUNT(*) AS weekend_orders\nFROM orders\nWHERE dayname(order_date) IN ('Saturday', 'Sunday')"],
+];
+function promptFor(question) { return `${DS.schema}\n\nQuestion: ${question}`; }
+function messagesFor(question) {
+  const m = [{ role: "system", content: SYSTEM }];
+  EXAMPLES.forEach(([q, sql], i) => m.push({ role: "user", content: (i === 0 ? EXAMPLE_SCHEMA + "\n\n" : "") + "Question: " + q }, { role: "assistant", content: "```sql\n" + sql + "\n```" }));
+  m.push({ role: "user", content: promptFor(question) });
+  return m;
+}
+async function writeSQL(question, prior, onText) {
+  const messages = messagesFor(question);
+  if (prior) messages.push({ role: "assistant", content: "```sql\n" + prior.sql + "\n```" }, { role: "user", content: `DuckDB returned an error:\n${prior.error}\nReply with a corrected query.` });
+  const inputs = tok.apply_chat_template(messages, { add_generation_prompt: true, return_dict: true });
+  let streamed = "";
+  const streamer = new T.TextStreamer(tok, { skip_prompt: true, skip_special_tokens: true, callback_function: t => { streamed += t; onText?.(streamed); } });
+  const seq = await llm.generate({ ...inputs, max_new_tokens: 320, do_sample: false, streamer });
+  return tok.decode(Array.from(seq.data, Number).slice(inputs.input_ids.dims.at(-1)), { skip_special_tokens: true }).trim();
+}
+// Pull the query out of a reply: the ```sql block if there is one, else from the first SELECT or WITH.
+function extractSQL(text) {
+  const m = text.match(/```(?:sql|duckdb)?\s*([\s\S]*?)(?:```|$)/i);
+  let s = m ? m[1] : text;
+  const i = s.search(/\b(with|select)\b/i);
+  if (i < 0) return "";
+  s = s.slice(i);
+  // Stop at the first semicolon outside a string literal.
+  let inStr = false;
+  for (let k = 0; k < s.length; k++) { if (s[k] === "'") inStr = !inStr; else if (s[k] === ";" && !inStr) { s = s.slice(0, k); break; } }
+  return s.trim();
+}
+// Read-only check: one SELECT or WITH statement, no writes, no extensions, no other files.
+function guard(sql) {
+  const bare = sql.replace(/'(?:[^']|'')*'/g, "''").replace(/--[^\n]*/g, "").replace(/\/\*[\s\S]*?\*\//g, "");
+  if (!/^\s*(with|select)\b/i.test(bare)) return "Only a SELECT or WITH query can run.";
+  if (/;\s*\S/.test(bare)) return "Only one statement can run.";
+  if (/\b(https?|s3|gcs|r2|hf|file):\/\//i.test(sql) || /\b(from|join)\s+''/i.test(bare)) return "Refused: queries can only use the loaded table, not other files or URLs.";
+  const bad = bare.match(/\b(insert|update|delete|drop|create|alter|copy|attach|detach|install|load|pragma|set|export|import|call|checkpoint|vacuum|truncate)\b|\b(read_\w+|glob|parquet_scan|csv_scan|sniff_csv|query_table)\s*\(|\b(https?|s3|gcs|file):/i);
+  return bad ? `Refused: “${bad[0].replace(/\s*\($/, "")}” isn't allowed. Queries are read-only and can only use the loaded table.` : null;
+}
+
+// ================= Running a question =================
+async function runSQL(sql) {
+  const why = guard(sql);
+  if (why) return { error: why, refused: true };
+  const t0 = performance.now();
+  try { const r = await q(sql); return { ...r, ms: performance.now() - t0 }; }
+  catch (e) { return { error: String(e?.message || e).replace(/^Error:\s*/, "").split("\n")[0].slice(0, 400), ms: performance.now() - t0 }; }
+}
+async function ask(question) {
+  question = question.trim();
+  if (!question || busy) return;
+  if (!DS) return toast("The data is still loading.");
+  if (!llm) { toast("Load a model first, or write SQL yourself."); $("load").focus(); return; }
+  busy = true; $("askBtn").disabled = true;
+  const card = newCard(question, false);
+  card.el.classList.add("busy");
+  const log = { question, tries: [] };
+  try {
+    let prior = null, res = null, sql = "";
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      card.status(attempt === 1 ? `${modelName} is writing SQL…` : `${modelName} is fixing the query…`);
+      const t0 = performance.now();
+      const raw = await writeSQL(question, prior, txt => card.stream(extractSQL(txt) || "", attempt));
+      const genMs = performance.now() - t0;
+      sql = extractSQL(raw);
+      res = sql ? await runSQL(sql) : { error: "The model didn't reply with a query." };
+      log.tries.push({ raw, sql, genMs, error: res.error, ms: res.ms });
+      if (!res.error || res.refused) break;
+      if (attempt === 1) { card.failed(sql, res.error); prior = { sql, error: res.error }; }
+      else if (sql === prior.sql) card.note("Its second try was the same query.");
+    }
+    card.show(sql, res, log.tries.length > 1 && !res.error ? "fixed" : "model", log.tries.reduce((a, t) => a + t.genMs, 0));
+  } catch (e) { console.error(e); card.show("", { error: `The model failed while writing: ${String(e?.message || e).slice(0, 200)}`, refused: true, model: true }, "model"); }
+  card.el.classList.remove("busy");
+  under(log);
+  busy = false; $("askBtn").disabled = false;
+}
+
+// ================= Answer cards =================
+const KW = /\b(select|from|where|group|by|order|limit|as|and|or|not|in|is|null|join|left|right|inner|outer|on|having|with|case|when|then|else|end|desc|asc|distinct|count|sum|avg|min|max|round|cast|date|interval|between|like|ilike|extract|date_trunc|strftime|median|filter|over|partition|union|all|true|false|day|week|month|year|hour|quarter|dayname|dayofweek|coalesce|nullif|percentile_cont|within|exclude)\b/gi;
+function highlight(sql) {
+  return sql.split(/('(?:[^']|'')*')/).map((part, i) => i % 2 ? `<span class="s">${esc(part)}</span>` :
+    esc(part).replace(KW, m => `<span class="k">${m}</span>`).replace(/(?<![\w.])(\d+(?:\.\d+)?)(?![\w])/g, '<span class="n">$1</span>')).join("");
+}
+function newCard(question, manual) {
+  $("empty")?.remove();
+  const el = document.createElement("article"); el.className = "card answer";
+  el.innerHTML = `<div><p class="q${manual ? " manual" : ""}"></p><div class="meta"></div></div>
+    <div class="retries"></div>
+    <div class="sqlbox"><div class="sqlhead"><span class="row"><span class="lbl">SQL</span><span class="badge"></span></span>
+      <span class="row"><button type="button" class="small edit">Edit SQL</button><button type="button" class="small primary run" hidden>Run</button><button type="button" class="small copy">Copy</button></span></div>
+      <pre class="sql"></pre><textarea class="sql" spellcheck="false" aria-label="SQL" hidden></textarea></div>
+    <div class="result"></div><div class="prov none"></div>`;
+  el.querySelector(".q").textContent = manual ? "Your SQL" : question;
+  const dsTitle = DS.title, dsRows = DS.rows;
+  $("answers").prepend(el);
+  const pre = el.querySelector("pre.sql"), ta = el.querySelector("textarea.sql"), badge = el.querySelector(".badge");
+  let current = "";
+  const api = {
+    el,
+    status: msg => { el.querySelector(".meta").textContent = msg; },
+    stream: (sql, attempt) => { badge.className = "badge model"; badge.textContent = attempt > 1 ? "fixing" : "writing"; pre.innerHTML = highlight(sql) + '<span class="cursor"></span>'; },
+    failed: (sql, error) => {
+      const d = document.createElement("div"); d.className = "retry";
+      d.innerHTML = `<span class="lbl">First try failed</span><pre class="sql"></pre><p class="err"></p>`;
+      d.querySelector("pre").innerHTML = highlight(sql); d.querySelector(".err").textContent = error;
+      el.querySelector(".retries").appendChild(d);
+    },
+    note: msg => { const p = document.createElement("p"); p.className = "hint"; p.textContent = msg; el.querySelector(".retry")?.appendChild(p); },
+    show: (sql, res, who, genMs) => {
+      current = sql; pre.innerHTML = highlight(sql) || '<span class="hint">No query.</span>';
+      badge.className = "badge " + (who === "you" ? "you" : who === "fixed" ? "fixed" : "model");
+      badge.textContent = who === "you" ? "written by you" : who === "fixed" ? `fixed on 2nd try · ${modelName}` : `written by ${modelName}`;
+      el.querySelector(".meta").textContent = `${dsTitle}${genMs != null ? ` · ${modelName} on ${backend} · wrote it in ${(genMs / 1000).toFixed(1)} s` : ""}`;
+      renderResult(el, res, dsRows);
+    },
+  };
+  el.querySelector(".edit").onclick = () => { ta.value = current; ta.hidden = false; pre.hidden = true; el.querySelector(".run").hidden = false; el.querySelector(".edit").hidden = true; ta.focus(); };
+  el.querySelector(".run").onclick = async () => {
+    const sql = ta.value.trim().replace(/;+\s*$/, "");
+    ta.hidden = true; pre.hidden = false; el.querySelector(".run").hidden = true; el.querySelector(".edit").hidden = false;
+    el.querySelector(".retries").innerHTML = "";
+    const res = await runSQL(sql);
+    api.show(sql, res, "you", null);
+    under({ question: manual ? "(your SQL)" : el.querySelector(".q").textContent + " (edited)", tries: [{ raw: "(written by you)", sql, error: res.error, ms: res.ms }] });
+  };
+  ta.addEventListener("keydown", e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); el.querySelector(".run").click(); } });
+  el.querySelector(".copy").onclick = async () => { try { await navigator.clipboard.writeText(current); toast("SQL copied."); } catch { toast("Couldn't copy."); } };
+  if (manual) { el.querySelector(".edit").click(); ta.value = `SELECT *\nFROM ${ident(DS.table)}\nLIMIT 10`; badge.className = "badge you"; badge.textContent = "written by you"; }
+  return api;
+}
+const fmtNum = v => v == null ? "" : Number.isInteger(v) ? v.toLocaleString("en-US") : v.toLocaleString("en-US", { maximumFractionDigits: 2 });
+const fmtCell = (v, f) => v == null ? "—" : f.kind === "num" ? fmtNum(v) : String(v);
+function renderResult(el, res, dsRows) {
+  const out = el.querySelector(".result"), prov = el.querySelector(".prov");
+  out.innerHTML = "";
+  if (res.error) {
+    out.innerHTML = `<p class="err"></p>`; out.querySelector(".err").textContent = (res.refused ? "" : "DuckDB: ") + res.error;
+    prov.className = "prov none"; prov.textContent = res.model ? "Try reloading the page, or write SQL yourself." : res.refused ? "Nothing ran." : "Edit the SQL and run it again, or rephrase the question.";
+    return;
+  }
+  const { fields, rows } = res;
+  const numIdx = fields.findIndex(f => f.kind === "num");
+  if (rows.length === 1 && fields.length === 1) {
+    out.innerHTML = `<div class="big"><b></b><span></span></div>`;
+    out.querySelector("b").textContent = fmtCell(rows[0][0], fields[0]); out.querySelector("span").textContent = fields[0].name;
+  } else if (rows.length === 1 && fields.length === 2 && numIdx >= 0 && fields[1 - numIdx].kind !== "num") {
+    const li = 1 - numIdx;
+    out.innerHTML = `<div class="big"><b class="label"></b><span></span></div>`;
+    out.querySelector("b").textContent = fmtCell(rows[0][li], fields[li]);
+    out.querySelector("span").textContent = `${fields[numIdx].name}: ${fmtCell(rows[0][numIdx], fields[numIdx])}`;
+  } else {
+    const viz = chart(fields, rows, out.clientWidth);
+    if (viz) { const holder = document.createElement("div"); holder.innerHTML = viz; out.appendChild(holder); if (viz.startsWith("<svg")) lineCharts.push({ holder, fields, rows, w: out.clientWidth }); }
+    const shown = rows.slice(0, 200);
+    out.insertAdjacentHTML("beforeend", `<div class="tablewrap"><table><thead><tr>${fields.map(f => `<th class="${f.kind === "num" ? "num" : ""}">${esc(f.name)}</th>`).join("")}</tr></thead><tbody>${shown.map(r => `<tr>${r.map((v, i) => `<td class="${fields[i].kind === "num" ? "num" : ""}">${esc(fmtCell(v, fields[i]))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
+    if (!rows.length) out.innerHTML = `<p class="hint">The query ran and returned no rows.</p>`;
+  }
+  prov.className = "prov";
+  prov.textContent = `From the query above, run by DuckDB on ${dsRows.toLocaleString("en-US")} rows in this tab · ${rows.length.toLocaleString("en-US")} row${rows.length === 1 ? "" : "s"} back${rows.length > 200 ? " (first 200 shown)" : ""} · ${res.ms.toFixed(0)} ms`;
+}
+// One label column and one number column → bars (or a line over dates). Anything else stays a table.
+// Colours are CSS variables, so a chart drawn in light mode still reads after switching to dark.
+// Line charts are drawn at the card's width, so redraw them when it changes (labels stay readable on a phone).
+const lineCharts = [];
+let resizeTimer = 0;
+addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => {
+  for (const c of lineCharts) { if (!c.holder.isConnected) continue; const w = c.holder.clientWidth; if (Math.abs(w - c.w) > 8) { c.w = w; c.holder.innerHTML = chart(c.fields, c.rows, w); } }
+}, 150); });
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function chart(fields, rows, width) {
+  const nums = fields.map((f, i) => f.kind === "num" ? i : -1).filter(i => i >= 0), labels = fields.map((f, i) => f.kind !== "num" ? i : -1).filter(i => i >= 0);
+  let li = labels[0], vi = nums.at(-1);
+  if (labels.length === 0 && nums.length === 2 && /year|month|week|day|hour|quarter/i.test(fields[nums[0]].name)) { li = nums[0]; vi = nums[1]; }
+  else if (labels.length !== 1 || nums.length !== 1) return "";
+  if (rows.length < 2 || rows.length > 40 || rows.some(r => r[vi] == null)) return "";
+  const vals = rows.map(r => r[vi]), max = Math.max(...vals, 0), min = Math.min(...vals, 0);
+  const isTime = ["date", "ts"].includes(fields[li].kind) || /year|month|week|day|hour|quarter/i.test(fields[li].name);
+  const monthly = fields[li].kind === "date" && rows.every(r => /-01$/.test(r[li]));
+  const lab = r => monthly ? `${MONTHS[+r[li].slice(5, 7) - 1]} ${r[li].slice(0, 4)}` : fields[li].kind === "num" ? String(r[li]) : fmtCell(r[li], fields[li]);
+  if (isTime && rows.length >= 4) {
+    const W = Math.max(320, Math.min(900, width || 640)), H = 200, L = 52, R = 18, Tp = 14, B = 30, span = (max - min) || 1, mono = 'font-family="IBM Plex Mono, monospace" font-size="11" fill="var(--muted)"';
+    const x = i => L + i * (W - L - R) / (rows.length - 1), y = v => Tp + (H - Tp - B) * (1 - (v - min) / span);
+    const pts = rows.map((r, i) => `${x(i).toFixed(1)},${y(r[vi]).toFixed(1)}`).join(" ");
+    const every = Math.ceil(rows.length / Math.max(2, Math.floor((W - L - R) / 86)));
+    const ticks = rows.map((r, i) => i % every === 0 || i === rows.length - 1 ? `<text x="${x(i)}" y="${H - 8}" text-anchor="${i === 0 ? "start" : i === rows.length - 1 ? "end" : "middle"}" ${mono}>${esc(lab(r))}</text>` : "").join("");
+    return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Line chart of ${esc(fields[vi].name)} by ${esc(fields[li].name)}">
+      <line x1="${L}" y1="${y(min)}" x2="${W - R}" y2="${y(min)}" stroke="var(--line)"/><line x1="${L}" y1="${y(max)}" x2="${W - R}" y2="${y(max)}" stroke="var(--line)" stroke-dasharray="3 4"/>
+      <text x="${L - 8}" y="${y(max) + 4}" text-anchor="end" ${mono}>${esc(fmtNum(max))}</text><text x="${L - 8}" y="${y(min) + 4}" text-anchor="end" ${mono}>${esc(fmtNum(min))}</text>
+      <polyline points="${pts}" fill="none" stroke="var(--data)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+      ${rows.map((r, i) => `<circle cx="${x(i)}" cy="${y(r[vi])}" r="3" fill="var(--data)"/>`).join("")}${ticks}</svg>`;
+  }
+  const top = Math.max(Math.abs(max), Math.abs(min)) || 1;
+  return `<div class="bars" role="img" aria-label="Bar chart of ${esc(fields[vi].name)} by ${esc(fields[li].name)}">${rows.map((r, i) =>
+    `<span class="bl" title="${esc(lab(r))}">${esc(lab(r))}</span><span class="bt"><i class="${i === 0 ? "top" : ""}" style="width:calc((100% - 7ch) * ${(Math.abs(r[vi]) / top).toFixed(4)})"></i><span>${esc(fmtNum(r[vi]))}</span></span>`).join("")}</div>`;
+}
+function under(log) {
+  const lines = [`<b>question</b>  ${esc(log.question)}`];
+  log.tries.forEach((t, i) => {
+    if (log.tries.length > 1) lines.push(`<b>— try ${i + 1}</b>`);
+    lines.push(`<b>reply</b>     ${esc(t.raw)}`, `<b>sql</b>       ${esc(t.sql || "(none)")}`);
+    if (t.genMs != null) lines.push(`<b>wrote in</b>  ${(t.genMs / 1000).toFixed(1)} s`);
+    lines.push(t.error ? `<b>error</b>     ${esc(t.error)}` : `<b>ran in</b>    ${(t.ms || 0).toFixed(0)} ms · read-only check passed`);
+  });
+  $("under").innerHTML = lines.join("\n");
+}
+
+// ================= Data UI =================
+function renderData() {
+  $("dsname").textContent = `${DS.title} · ${DS.rows.toLocaleString("en-US")} rows`;
+  $("cols").innerHTML = DS.cols.map(c => `<span class="col" title="${esc(c.summary)}"><b>${esc(c.name)}</b><i>${esc(c.type.toLowerCase().replace(/\(.*\)/, ""))}</i></span>`).join("");
+  $("seen").textContent = DS.schema;
+  $("renamed").hidden = !DS.renamed.length;
+  if (DS.renamed.length) $("renamed").innerHTML = "Renamed so the model can write them: " + DS.renamed.slice(0, 6).map(([a, b]) => `<code>${esc(a)}</code> → <code>${esc(b)}</code>`).join(", ") + (DS.renamed.length > 6 ? ` and ${DS.renamed.length - 6} more` : "") + ".";
+  $("peek").hidden = true; $("peekBtn").disabled = false; $("peekBtn").textContent = "Show first rows";
+  const s = SAMPLES[prefs.dataset];
+  $("chips").innerHTML = "";
+  if (s) {
+    const add = (txt, hard, row) => { const b = document.createElement("button"); b.type = "button"; b.textContent = txt; if (hard) { b.className = "hard"; b.title = "The 1.5B model gets this one wrong. The SQL shows how."; } b.onclick = () => { $("q").value = txt; ask(txt); }; row.appendChild(b); };
+    for (const [label, list, hard] of [["Try", s.easy, false], ["Harder", s.hard, true]]) {
+      const row = document.createElement("div"); row.className = "chiprow"; row.innerHTML = `<span class="lbl">${label}</span>`;
+      $("chips").appendChild(row); list.forEach(t => add(t, hard, row));
+    }
+  } else {
+    $("chips").insertAdjacentHTML("beforeend", `<span class="hint">Ask anything about ${esc(DS.title)}: counts, totals, averages, top N, trends over time.</span>`);
+  }
+  $("q").placeholder = s ? `Ask a question, e.g. ${s.easy[1].toLowerCase()}` : "Ask a question about your data";
+}
+$("peekBtn").onclick = async () => {
+  if (!$("peek").hidden) { $("peek").hidden = true; $("peekBtn").textContent = "Show first rows"; return; }
+  const { fields, rows } = await q(`SELECT * FROM ${ident(DS.table)} LIMIT 5`);
+  $("peek").innerHTML = `<div class="tablewrap"><table><thead><tr>${fields.map(f => `<th class="${f.kind === "num" ? "num" : ""}">${esc(f.name)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((v, i) => `<td class="${fields[i].kind === "num" ? "num" : ""}">${esc(fmtCell(v, fields[i]))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  $("peek").hidden = false; $("peekBtn").textContent = "Hide rows";
+};
+async function useSample(key) {
+  const s = SAMPLES[key];
+  $("dsname").textContent = "Loading…";
+  await db.registerFileText(s.file, s.make());
+  await loadTable(s.table, s.title, s.file);
+}
+async function useFile(file) {
+  if (!db) return toast("DuckDB is still loading.");
+  if (file.size > 500e6) return toast("That file is over 500 MB. Try a smaller one.");
+  const table = (file.name.replace(/\.[^.]+$/, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "data").replace(/^(\d)/, "t_$1");
+  try {
+    $("dsname").textContent = "Reading " + file.name + "…";
+    await db.registerFileHandle(file.name, file, duck.DuckDBDataProtocol.BROWSER_FILEREADER, true);
+    const was = prefs.dataset; prefs.dataset = "file";
+    try { await loadTable(table, file.name, file.name); } catch (e) { prefs.dataset = was; throw e; }
+    const opt = $("dataset").querySelector('option[value="file"]'); opt.disabled = false; opt.textContent = "Your CSV: " + file.name; $("dataset").value = "file";
+    toast(`Loaded ${file.name}. It stays on your computer.`);
+  } catch (e) { console.error(e); toast("Couldn't read that file as a CSV."); if (DS) renderData(); }
+}
+$("dataset").onchange = async e => {
+  if (e.target.value === "file") return;
+  prefs.dataset = e.target.value; save(); await useSample(prefs.dataset);
+};
+$("pick").onclick = () => $("file").click();
+$("file").onchange = e => { const f = e.target.files[0]; if (f) useFile(f); e.target.value = ""; };
+let dragDepth = 0;
+addEventListener("dragenter", e => { if ([...e.dataTransfer.types].includes("Files")) { dragDepth++; document.body.classList.add("dragging"); } });
+addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove("dragging"); } });
+addEventListener("dragover", e => e.preventDefault());
+addEventListener("drop", e => { e.preventDefault(); dragDepth = 0; document.body.classList.remove("dragging"); const f = e.dataTransfer.files[0]; if (f) useFile(f); });
+
+$("form").onsubmit = e => { e.preventDefault(); ask($("q").value); };
+$("writeSql").onclick = () => { if (!DS) return toast("The data is still loading."); newCard("", true); };
+
+// ================= Voice input (Whisper, loaded on first use) =================
+let asr = null, rec = null, recChunks = [], recStream = null;
+async function startTalk() {
+  if (rec) return;
+  try {
+    recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    recChunks = []; rec = new MediaRecorder(recStream); rec.ondataavailable = e => recChunks.push(e.data);
+    rec.onstop = () => { const blob = new Blob(recChunks, { type: rec.mimeType }); rec = null; transcribe(blob); };
+    rec.start(); $("talk").setAttribute("aria-pressed", "true"); $("talk").textContent = "Listening…";
+  } catch (e) { toast("Microphone blocked. Type instead."); rec = null; }
+}
+async function transcribe(blob) {
+  $("q").value = "Transcribing…";
+  try {
+    T = T || await import(TJS);
+    asr = asr || await withRetry(() => T.pipeline("automatic-speech-recognition", "Xenova/whisper-base.en", { progress_callback: tracker("Speech") }), "Speech");
+    const ctx = new AudioContext({ sampleRate: 16000 }); const buf = await ctx.decodeAudioData(await blob.arrayBuffer()); ctx.close();
+    const text = ((await asr(buf.getChannelData(0))).text || "").replace(/\[[^\]]*\]/g, "").trim();
+    $("q").value = text;
+    if (llm) setStatus(`Ready · ${modelName} on ${backend}.`, 100); else setStatus("Speech ready. Load a model to ask questions.", null);
+    if (text) ask(text); else toast("Didn't catch that.");
+  } catch (e) { console.error(e); $("q").value = ""; toast("Speech recognition failed."); }
+}
+function stopTalk() { if (rec && rec.state === "recording") { rec.stop(); recStream.getTracks().forEach(t => t.stop()); } $("talk").setAttribute("aria-pressed", "false"); $("talk").textContent = "Hold to talk"; }
+$("talk").addEventListener("pointerdown", e => { e.preventDefault(); startTalk(); });
+["pointerup", "pointerleave", "pointercancel"].forEach(ev => $("talk").addEventListener(ev, stopTalk));
+
+// ================= Boot =================
+if (!SAMPLES[prefs.dataset]) prefs.dataset = "signups";
+$("dataset").value = prefs.dataset;
+try { await startDuck(); await useSample(prefs.dataset); }
+catch (e) { console.error(e); $("dsname").textContent = "Couldn't start DuckDB"; $("seen").textContent = String(e?.message || e); toast("DuckDB couldn't load. Check your connection to cdn.jsdelivr.net."); }
+window.__ayd = { q, guard, extractSQL, writeSQL, runSQL, ask, transcribe, get DS() { return DS; }, get llm() { return llm; } }; // for tests
+</script>
+</body>
+</html>

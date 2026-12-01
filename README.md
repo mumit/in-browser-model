@@ -1,6 +1,6 @@
 # In-Browser Model Lab
 
-Six small apps and games that run AI models entirely in the browser (WebGPU, with a CPU fallback) using [Transformers.js](https://github.com/huggingface/transformers.js) and [Kokoro](https://www.npmjs.com/package/kokoro-js). No server, no API keys. Model weights download from Hugging Face on first use and are cached in the browser.
+Seven small apps and games that run AI models entirely in the browser (WebGPU, with a CPU fallback) using [Transformers.js](https://github.com/huggingface/transformers.js), [Kokoro](https://www.npmjs.com/package/kokoro-js) and [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview). No server, no API keys. Model weights download from Hugging Face on first use and are cached in the browser.
 
 | App | What it is | Download |
 |---|---|---|
@@ -10,6 +10,7 @@ Six small apps and games that run AI models entirely in the browser (WebGPU, wit
 | [AI Telephone](ai-telephone/ai-telephone.html) | A sentence passes through AI relays (speak → noisy line → hear → retell), with a meaning-drift chart | ~980 MB |
 | [Outage at 3 A.M.](outage-adventure/outage-adventure.html) | An on-call text adventure: a rules engine owns the truth, a small model parses and narrates, and a grounding check flags invented details | 0 MB to play, +23 MB to type anything, +790 MB for the narrator |
 | [AI Debate Club](debate-club/debate-club.html) | Two models with silly personas debate out loud; a judge model scores it, with probabilities, and the room votes by applause | ~210 MB – 2 GB |
+| [Ask Your Data](ask-your-data/ask-your-data.html) | Ask a question about a CSV; a small coding model writes the SQL, DuckDB runs it in the tab, and every answer shows its query | ~1.3–2.4 GB |
 
 `index.html` is the landing page. Each folder has the app (a single HTML file) and a `PROMPT.md` that rebuilds it from scratch. `IDEAS.md` lists more ideas.
 
@@ -39,7 +40,7 @@ python3 -m http.server 8000
 - **Browser:** recent Chrome or Edge on a laptop. Without WebGPU, models run on the CPU, single-threaded on GitHub Pages because it can't set cross-origin isolation headers.
 - **Networks:** corporate networks may block `huggingface.co` or `cdn.jsdelivr.net`.
 - **Storage:** scores, settings and cached models live only in each viewer's browser.
-- **Status:** All six apps run end to end in Chrome on WebGPU; the recorded demos above show each one. The demos use typed input, so speaking into the microphone has had less testing than typing. On the CPU fallback, models run 3–4 times slower and can give different answers.
+- **Status:** All seven apps run end to end in Chrome on WebGPU; the recorded demos above show the first six (Ask Your Data doesn't have one yet). The demos use typed input, so speaking into the microphone has had less testing than typing. On the CPU fallback, models run 3–4 times slower and can give different answers.
 - **Downloads:** dropped connections retry the same file automatically (up to 3 times) instead of switching to a bigger model format.
 
 ## License

@@ -20,7 +20,7 @@ Audience: AI/ML engineers, product managers and other technical folks.
 | 5 | Any page, voice-controlled | Experiment | Next (4th) |
 | 6 | A rubber duck that interrupts | Experiment | Next (5th), redesigned |
 | 7 | Slides that follow you | Tool | Built: `follow-slides/` |
-| 8 | Ask your data out loud | Tool | Next (1st) |
+| 8 | Ask your data out loud | Tool | Built: `ask-your-data/` |
 | 9 | Voice sound designer | Tool | Idea |
 | — | Voice architecture sketcher | Tool | Idea (earlier pick) |
 | — | Standup facilitator | Tool | Idea |
@@ -40,7 +40,7 @@ Audience: AI/ML engineers, product managers and other technical folks.
 | 21 | Private image descriptions | Tool | Idea |
 | 22 | Built-in model vs. your own | Experiment | Idea |
 
-All six built apps run end to end in Chrome; their recorded demos are in `docs/demo/`.
+All seven built apps run end to end in Chrome; the recorded demos for the first six are in `docs/demo/`.
 
 ## Next up
 
@@ -48,7 +48,7 @@ The theme for the next round, from the lessons post: how far can a small model g
 
 | Order | Build | The job | Where it stops working |
 |---|---|---|---|
-| 1 | Ask your data out loud (#8) | Turn a question into SQL for one table | Joins, dates or vague wording. The SQL shows why. |
+| ✓ | Ask your data out loud (#8) | Turn a question into SQL for one table | Built. The 1.5B model got 22 of 28 test questions right; misses include a percentage that came out as 100% because its filter shrank the denominator. |
 | 2 | Telephone checkpoint (#17) | Stop the chain when the meaning drifts too far | Drift the check misses, or false alarms |
 | 3 | How fast is your laptop? (#18) | Run a fixed prompt and compare against a reference | Devices that are slow or give a different answer |
 | 4 | Any page, voice-controlled (#5) | Choose one of the page's own buttons or fields | Accuracy as the tool list grows from 5 to 30 |
