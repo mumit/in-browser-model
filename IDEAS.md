@@ -33,7 +33,7 @@ Audience: AI/ML engineers, product managers and other technical folks.
 | 14 | Roast my PR | Game | Idea |
 | 15 | Comment-section filter | Tool | Idea (low priority) |
 | 16 | Model X-ray | Experiment | Parked (per-layer states may not be exposed) |
-| 17 | Telephone checkpoint | Game (extend Telephone) | Next (2nd) |
+| 17 | Telephone checkpoint | Game (extend Telephone) | Built: in `ai-telephone/` |
 | 18 | How fast is your laptop? | Tool | Next (3rd) |
 | 19 | Local privacy filter for cloud AI | Tool | Idea |
 | 20 | A model that knows when to ask for help | Experiment | Idea |
@@ -49,7 +49,7 @@ The theme for the next round, from the lessons post: how far can a small model g
 | Order | Build | The job | Where it stops working |
 |---|---|---|---|
 | ✓ | Ask your data out loud (#8) | Turn a question into SQL for one table | Built. The 1.5B model got 22 of 28 test questions right; misses include a percentage that came out as 100% because its filter shrank the denominator. |
-| 2 | Telephone checkpoint (#17) | Stop the chain when the meaning drifts too far | Drift the check misses, or false alarms |
+| ✓ | Telephone checkpoint (#17) | Stop the chain when the meaning drifts too far | Built. Similarity can't separate good relays from bad ones (5 of 10 on the bench at any threshold: "not blocked" scores 0.97); a 90 MB contradiction model gets 9 of 10. Both miss a tense change. |
 | 3 | How fast is your laptop? (#18) | Run a fixed prompt and compare against a reference | Devices that are slow or give a different answer |
 | 4 | Any page, voice-controlled (#5) | Choose one of the page's own buttons or fields | Accuracy as the tool list grows from 5 to 30 |
 | 5 | A rubber duck that interrupts (#6) | Decide whether two statements contradict each other | Pairs the classifier gets wrong |
@@ -264,6 +264,8 @@ Ideas suggested in replies to the posts can jump the queue: build a small versio
 **What it teaches:** Where to put verification in a multi-step pipeline, and what thresholds miss.
 
 **Building blocks:** The existing app; the MiniLM drift score already computed there.
+
+**What we found building it:** a similarity threshold is the wrong check. "The deploy is *not* blocked" scores 0.97 against the original, "…on Friday" 0.98, while a faithful paraphrase scores 0.64, so no threshold separates them (5 of 10 on the test bench). A small natural-language-inference model (DeBERTa-v3 xsmall, ~90 MB) gets 9 of 10 and catches "successfully initiated" at relay 1. Both miss "was blocked until the migration finished" (a tense change). The NLI check also needed one fix: the brain sometimes prefixes "The message I heard was that…", which the original never implies, so the check strips reporting frames first. This is groundwork for the rubber duck (#6), which needs the same contradiction model.
 
 ### 18. How fast is your laptop?
 

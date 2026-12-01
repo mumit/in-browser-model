@@ -117,6 +117,43 @@ h1 svg { width: .85em; height: .85em; flex: none; }
 details summary { cursor: pointer; font-weight: 600; }
 details p, details li { font-size: 14px; color: var(--muted); }
 details ul { padding-left: 18px; margin: 8px 0 0; display: grid; gap: 6px; }
+/* Checkpoint */
+.verdict { font: 600 13px/1.4 var(--body); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.verdict.pass { color: var(--good); }
+.verdict.fail { color: var(--bad); }
+.verdict .hint { font-weight: 400; }
+.relay.caught .card { border-color: var(--bad); box-shadow: inset 3px 0 0 var(--bad); }
+.relay.caught .passed { text-decoration: line-through; text-decoration-color: var(--bad); opacity: .75; }
+.note { font: 13px/1.4 var(--body); color: var(--muted); margin: 0; }
+.note b { color: var(--ink); }
+.thr { display: flex; gap: 10px; align-items: center; }
+.thr output { font: 600 13px var(--mono); min-width: 3.5ch; text-align: right; }
+.result .wide { grid-column: 1 / -1; }
+/* Test bench */
+.bench { display: grid; gap: 14px; }
+.wrap > *, .bench > *, #benchBody { min-width: 0; }
+#benchBody { display: grid; gap: 14px; }
+.jump { font-size: 13px; color: var(--cable); }
+.bench-top { display: flex; gap: 12px 24px; flex-wrap: wrap; align-items: end; justify-content: space-between; }
+.bench .score { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.bench .score div { background: var(--bg); border-radius: 8px; padding: 10px 12px; }
+.bench .score b { display: block; font: 800 22px/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.bench .score span { font-size: 12px; color: var(--muted); }
+.bt { width: 100%; border-collapse: collapse; font-size: 14px; }
+.bt th, .bt td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.bt th { font: 600 11px var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.bt td.num { text-align: right; font: 600 13px var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bt td.k { font: 600 12px var(--mono); color: var(--muted); }
+.bt .v { font: 600 12.5px var(--body); white-space: nowrap; }
+.bt .v.right { color: var(--good); } .bt .v.wrong { color: var(--bad); }
+.bt .v small { display: block; font-weight: 400; color: var(--muted); }
+.bt-wrap { overflow-x: auto; }
+.label { font: 600 11px/1 var(--mono); padding: 3px 6px; border-radius: 4px; white-space: nowrap; }
+.label.same { background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good); }
+.label.changed { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); }
+.label.you { border: 1px dashed var(--line); color: var(--muted); }
+.own { display: flex; gap: 8px; flex-wrap: wrap; }
+.own input { flex: 1; min-width: 220px; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--card); padding: 8px 14px; border-radius: 6px; font-weight: 600; z-index: 10; }
 @media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
 </style>
@@ -163,12 +200,28 @@ details ul { padding-left: 18px; margin: 8px 0 0; display: grid; gap: 6px; }
         <div class="row"><button type="button" class="primary" id="go" disabled>Start the chain</button><button type="button" id="stop" disabled>Hang up</button></div>
       </section>
 
+      <section class="card pad" aria-label="Checkpoint">
+        <h2>Checkpoint</h2>
+        <p class="hint">After each relay, check what's passed on against the original before the next relay hears it.</p>
+        <div class="seg" role="group" aria-label="Checkpoint type">
+          <button type="button" data-check="off" aria-pressed="true">Off</button>
+          <button type="button" data-check="sim" aria-pressed="false">Similarity</button>
+          <button type="button" data-check="nli" aria-pressed="false">Contradiction</button>
+        </div>
+        <span class="hint" id="checkHelp"></span>
+        <div class="f" id="thrRow"><label for="thr">Similarity threshold: pass at or above</label><div class="thr"><input type="range" id="thr" min="0.3" max="0.95" step="0.05"><output id="thrOut"></output></div></div>
+        <div class="f" id="failRow"><label for="onFail">When a relay fails the check</label>
+          <select id="onFail"><option value="stop">Stop the chain</option><option value="resend">Resend the last good message</option></select></div>
+        <a class="jump" href="#bench">Which check works? Test both on ten rewrites ↓</a>
+      </section>
+
       <section class="card pad" aria-label="Drift">
         <h2>Meaning drift</h2>
         <svg id="chart" viewBox="0 0 360 180" role="img" aria-label="Similarity to the original message after each relay"></svg>
         <div class="result">
           <div><b id="rFinal">–</b><span>final similarity to the original</span></div>
           <div><b id="rSurv">–</b><span>relays before it lost the plot (below 0.50)</span></div>
+          <div class="wide" id="rCaughtBox" hidden><b id="rCaught">–</b><span id="rCaughtLbl">relays caught by the checkpoint</span></div>
         </div>
         <div class="row"><button type="button" class="small" id="copy" disabled>Copy result</button></div>
       </section>
@@ -193,7 +246,9 @@ details ul { padding-left: 18px; margin: 8px 0 0; display: grid; gap: 6px; }
             <li><b>Hear:</b> Whisper transcribes what came down the line. Misheard words are highlighted.</li>
             <li><b>Retell:</b> a small language model (Qwen2.5 0.5B) passes it on in its own words, with greedy decoding.</li>
             <li><b>Score:</b> MiniLM embeds the original and each retelling; cosine similarity is the drift chart.</li>
-            <li>The lesson: every step is “pretty good”, but errors compound. It's the same reason long agent pipelines go off the rails.</li>
+            <li><b>Checkpoint (optional):</b> after each relay, the retelling is checked against the original. <i>Similarity</i> passes it if MiniLM's score is at or above the threshold. <i>Contradiction</i> asks a small natural-language-inference model (DeBERTa-v3 xsmall, ~90 MB) whether the original implies the retelling, and passes it only if the answer is "entailment". It ignores framing like "The message I heard was that…", which the brain sometimes adds and which would otherwise always fail. A failed relay either stops the chain or is replaced: the next relay hears the last message that passed.</li>
+            <li><b>Why two checks:</b> similarity measures topic, not meaning. "The deploy is <i>not</i> blocked" scores 0.97 against the original, while a faithful paraphrase can score 0.64. The test bench shows it.</li>
+            <li>The lesson: every step is “pretty good”, but errors compound. It's the same reason long agent pipelines go off the rails, and why the check between steps has to fit the failure.</li>
           </ul>
         </details>
       </section>
@@ -203,12 +258,33 @@ details ul { padding-left: 18px; margin: 8px 0 0; display: grid; gap: 6px; }
       <div class="chain" id="chain"><div class="card empty-line">Load the line, set a message and start the chain. Each relay shows up here as it happens.</div></div>
     </section>
   </div>
+
+  <section class="card pad bench" id="bench" aria-label="Test the checkpoint">
+    <div class="bench-top">
+      <div>
+        <h2>Test the checkpoint</h2>
+        <p class="hint" id="benchHelp">Ten rewrites of the message, each labelled by a person as the same meaning or changed. A good check flags the changed ones and lets the rest through.</p>
+      </div>
+      <button type="button" class="primary" id="benchRun">Run the test bench</button>
+    </div>
+    <div class="status" id="benchStatus" style="text-align:left">Needs only the two checkers: MiniLM (~23 MB) and a contradiction model (~90 MB). No voice, ears or brain.</div>
+    <div id="benchBody" hidden>
+      <div class="score">
+        <div><b id="bSim">–</b><span id="bSimLbl">right with similarity</span></div>
+        <div><b id="bNli">–</b><span>right with the contradiction check</span></div>
+      </div>
+      <svg id="benchLine" viewBox="0 0 720 120" role="img" aria-label="Each rewrite's similarity to the original on a line from 0 to 1, with the threshold"></svg>
+      <div class="thr"><label for="thr2" class="hint">Move the threshold:</label><input type="range" id="thr2" min="0.3" max="0.95" step="0.05" style="max-width:320px"><output id="thr2Out"></output></div>
+      <div class="bt-wrap"><table class="bt"><thead><tr><th></th><th>Rewrite</th><th>A person says</th><th class="num">Similarity</th><th>Similarity check</th><th>Contradiction check</th></tr></thead><tbody id="benchRows"></tbody></table></div>
+      <form class="own" id="ownForm"><input type="text" id="own" placeholder="Try your own rewrite of the message" aria-label="Your own rewrite"><button type="submit">Check it</button></form>
+    </div>
+  </section>
 </div>
 
 <script>
 // ================= State =================
 const KEY = "ai-telephone-v1";
-let prefs = { rounds: "8", noise: "1", style: "faithful", aloud: true, player: "", board: [], lb: "surv" };
+let prefs = { rounds: "8", noise: "1", style: "faithful", aloud: true, player: "", board: [], lb: "surv", check: "off", thr: 0.6, onFail: "stop" };
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) prefs = Object.assign(prefs, s); } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch {} };
 const $ = id => document.getElementById(id);
@@ -224,6 +300,24 @@ const STYLES = {
 document.querySelectorAll("[data-style]").forEach(b => b.onclick = () => { prefs.style = b.dataset.style; save(); setStyle(); });
 function setStyle() { document.querySelectorAll("[data-style]").forEach(b => b.setAttribute("aria-pressed", b.dataset.style === prefs.style)); $("styleHelp").textContent = STYLES[prefs.style].help; }
 setStyle();
+const CHECKS = {
+  off: "No checks: whatever a relay says goes straight to the next one.",
+  sim: "Pass if MiniLM's similarity to the original is at or above the threshold. Measures topic, not meaning.",
+  nli: "Pass only if a contradiction model (~90 MB) says the original implies the retelling. Flags contradictions and invented details.",
+};
+document.querySelectorAll("[data-check]").forEach(b => b.onclick = () => { prefs.check = b.dataset.check; save(); setCheck(); drawChart(); });
+function setCheck() {
+  document.querySelectorAll("[data-check]").forEach(b => b.setAttribute("aria-pressed", b.dataset.check === prefs.check));
+  $("checkHelp").textContent = CHECKS[prefs.check];
+  $("thrRow").hidden = prefs.check !== "sim"; $("failRow").hidden = prefs.check === "off";
+}
+function setThr(v) {
+  prefs.thr = Math.round(v * 100) / 100; save();
+  for (const [i, o] of [["thr", "thrOut"], ["thr2", "thr2Out"]]) { $(i).value = prefs.thr; $(o).textContent = prefs.thr.toFixed(2); }
+  drawChart(); renderBench();
+}
+$("thr").oninput = e => setThr(+e.target.value); $("thr2").oninput = e => setThr(+e.target.value);
+$("onFail").value = prefs.onFail; $("onFail").onchange = e => { prefs.onFail = e.target.value; save(); };
 
 function setStatus(msg, pct) { $("status").textContent = msg; if (pct != null) $("bar").style.width = pct + "%"; }
 // A dropped connection should retry the same file, not fall back to a different (bigger) model format.
@@ -261,6 +355,7 @@ $("load").onclick = async () => {
     setStatus("Loading the voice (Kokoro)…", 0);
     const { KokoroTTS } = await import("https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js");
     kokoro = await withRetry(() => KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", { dtype: "q8", device: "wasm", progress_callback: tracker("Voice") }), "Voice");
+    if (prefs.check === "nli") { setStatus("Loading the contradiction checker…", 0); await loadNLI(); }
     setStatus("Loading the retelling brain (Qwen2.5 0.5B)…", 0);
     let hasGPU = false; try { hasGPU = !!(navigator.gpu && await navigator.gpu.requestAdapter()); } catch {}
     const id = "onnx-community/Qwen2.5-0.5B-Instruct";
@@ -279,6 +374,31 @@ $("load").onclick = async () => {
   }
 };
 
+// Contradiction check: does the original imply the retelling? DeBERTa-v3 xsmall fine-tuned on NLI, int8 on the CPU.
+let nliTok = null, nliModel = null;
+async function loadNLI(label = "Checker") {
+  if (nliModel) return;
+  T = T || await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2");
+  const id = "Xenova/nli-deberta-v3-xsmall";
+  nliTok = await withRetry(() => T.AutoTokenizer.from_pretrained(id), label);
+  nliModel = await withRetry(() => T.AutoModelForSequenceClassification.from_pretrained(id, { dtype: "int8", progress_callback: tracker(label) }), label);
+}
+async function nli(premise, hypothesis) {
+  const { logits } = await nliModel(nliTok(premise, { text_pair: hypothesis, truncation: true }));
+  const l = Array.from(logits.data), m = Math.max(...l), e = l.map(v => Math.exp(v - m)), z = e.reduce((a, b) => a + b, 0);
+  return { contradiction: e[0] / z, entailment: e[1] / z, neutral: e[2] / z };
+}
+// Judge the content, not the framing: "The message I heard was that X" isn't implied by the original, but X may be.
+const unframe = t => { const u = t.replace(/^\s*(?:the message (?:i|we) (?:heard|got|received) (?:was|is)|(?:i|we) heard|(?:they|someone|people) (?:said|say)|apparently|word is)\s*(?:that\s+)?[,:]?\s*/i, ""); return u ? u[0].toUpperCase() + u.slice(1) : t; };
+async function checkpoint(original, retold, sim) {
+  if (prefs.check === "sim") {
+    const pass = sim >= prefs.thr - 1e-9;
+    return { pass, why: pass ? `similarity ${sim.toFixed(2)} ≥ ${prefs.thr.toFixed(2)}` : `similarity ${sim.toFixed(2)} < ${prefs.thr.toFixed(2)}` };
+  }
+  const p = await nli(original, unframe(retold));
+  if (p.entailment >= 0.5) return { pass: true, why: `the original implies it (${p.entailment.toFixed(2)})` };
+  return { pass: false, why: p.contradiction >= p.neutral ? `it contradicts the original (${p.contradiction.toFixed(2)})` : `it adds or drops something the original doesn't say (${p.neutral.toFixed(2)})` };
+}
 async function embed(texts) {
   const out = await embedder(texts, { pooling: "mean", normalize: true });
   const [n, d] = out.dims; return Array.from({ length: n }, (_, i) => out.data.slice(i * d, (i + 1) * d));
@@ -361,7 +481,7 @@ function relayCard(n, origin, quiet) {
   return wrap.querySelector(".card");
 }
 function stages(card, active) {
-  const names = ["speaking", "on the line", "listening", "retelling", "scoring"];
+  const names = ["speaking", "on the line", "listening", "retelling", "scoring", ...(run?.settings.check !== "off" ? ["checking"] : [])];
   let el = card.querySelector(".stage-line");
   if (!el) { el = document.createElement("div"); el.className = "stage-line"; card.prepend(el); }
   el.innerHTML = names.map((s, i) => `<span class="pill ${i < active ? "done" : i === active ? "active" : ""}">${i < active ? "✓ " : ""}${s}</span>`).join("");
@@ -379,8 +499,9 @@ async function startChain() {
   const N = +prefs.rounds, level = +prefs.noise, seed0 = hashStr(original + level + prefs.style);
   const o = relayCard(0, true); line(o, "Original", original, "passed");
   const [origVec] = await embed([original]);
-  run = { original, sims: [1], texts: [original], settings: { rounds: N, noise: level, style: prefs.style } };
+  run = { original, sims: [1], texts: [original], caught: [], good: { text: original, sim: 1 }, settings: { rounds: N, noise: level, style: prefs.style, check: prefs.check, thr: prefs.thr, onFail: prefs.onFail } };
   drawChart();
+  if (prefs.check === "nli" && !nliModel) { setStatus("Loading the contradiction checker…", 0); await loadNLI(); setStatus(`Line ready · brain on ${backend} · checker: contradiction model`, 100); }
   let text = original;
   try {
     for (let r = 1; r <= N; r++) {
@@ -404,28 +525,54 @@ async function startChain() {
       stages(card, 4);
       const [v] = await embed([out.text || " "]);
       const sim = Math.max(0, cos(origVec, v));
-      stages(card, 5);
       const sr = document.createElement("div"); sr.className = "simrow";
       sr.innerHTML = `<span class="sim" style="background:${simColor(sim)}">${sim.toFixed(2)}</span><span class="hint">similarity to the original · voice ${voice}</span>`;
       card.appendChild(sr);
-      run.sims.push(sim); run.texts.push(out.text); drawChart();
+      let verdict = null;
+      if (run.settings.check !== "off") { stages(card, 5); verdict = await checkpoint(original, out.text || " ", sim); }
+      stages(card, 6);
+      run.sims.push(sim); run.texts.push(out.text);
+      if (verdict) {
+        const v = document.createElement("div"); v.className = "verdict " + (verdict.pass ? "pass" : "fail");
+        v.innerHTML = `<span></span><span class="hint"></span>`;
+        v.children[0].textContent = verdict.pass ? "✓ Checkpoint passed" : "✗ Caught by the checkpoint";
+        v.children[1].textContent = verdict.why;
+        card.appendChild(v);
+      }
+      if (verdict && !verdict.pass) {
+        run.caught.push(r); card.closest(".relay").classList.add("caught"); drawChart();
+        const n = document.createElement("p"); n.className = "note";
+        if (run.settings.onFail === "stop") { n.innerHTML = `<b>Chain stopped at relay ${r}.</b> Nothing went further.`; card.appendChild(n); await playing; run.stopped = r; break; }
+        n.innerHTML = r < N ? `<b>Not passed on.</b> Relay ${r + 1} hears the last message that passed instead.` : `<b>Not passed on.</b> This was the last relay, so the last message that passed is what comes out.`; card.appendChild(n);
+        await playing;
+        text = run.good.text;
+        continue;
+      }
+      if (verdict) run.good = { text: out.text, sim };
+      drawChart();
       await playing;
       text = out.text || heardRaw;
     }
   } catch (e) { console.error(e); toast("The line dropped: " + (e?.message || e)); }
-  const complete = !job.cancelled && run.sims.length === N + 1;
+  const complete = !job.cancelled && !run.stopped && run.sims.length === N + 1;
   finish(complete);
 }
 function finish(complete) {
   $("go").disabled = false; $("stop").disabled = true; $("talk").disabled = false;
   if (!run || run.sims.length < 2) return;
-  const final = run.sims.at(-1), lost = run.sims.findIndex(s => s < 0.5);
+  // With a checkpoint, what comes out of the line is the last message that passed, not the last thing said.
+  const checked = run.settings.check !== "off";
+  const final = checked ? run.good.sim : run.sims.at(-1), lost = run.sims.findIndex(s => s < 0.5);
   run.final = final; run.survived = lost === -1 ? run.sims.length - 1 : lost - 1;
+  if (checked) run.texts.push(run.good.text);
   $("rFinal").textContent = final.toFixed(2);
+  $("rCaughtBox").hidden = !checked;
+  if (checked) { $("rCaught").textContent = run.stopped ? `stopped at ${run.stopped}` : run.caught.length; $("rCaughtLbl").textContent = run.stopped ? "the checkpoint stopped the chain at this relay" : run.good.text === run.original && run.caught.length ? "relays caught: none passed, so the original is what came out" : `relays caught and replaced by the checkpoint (${run.settings.check === "sim" ? "similarity" : "contradiction"})`; }
   $("rSurv").textContent = lost === -1 ? `${run.survived} (all)` : run.survived;
   $("copy").disabled = false;
-  if (complete) {
-    prefs.board.push({ who: prefs.player.trim() || "Anonymous", msg: run.original, final, survived: run.survived, ...run.settings, last: run.texts.at(-1), at: Date.now() });
+  // Checkpointed chains are a different game (a run where nothing passed would "survive" perfectly), so only unchecked ones count.
+  if (complete && !checked) {
+    prefs.board.push({ who: prefs.player.trim() || "Anonymous", msg: run.original, final, survived: run.survived, rounds: run.settings.rounds, noise: run.settings.noise, style: run.settings.style, check: run.settings.check, last: run.texts.at(-1), at: Date.now() });
     prefs.board = prefs.board.slice(-200); save(); renderBoard();
   }
 }
@@ -442,12 +589,15 @@ function drawChart() {
   [0, 0.25, 0.5, 0.75, 1].forEach(s => { g += `<line x1="${L}" x2="${W - R}" y1="${Y(s)}" y2="${Y(s)}" stroke="${css("--line")}" ${s === 0.5 ? `stroke-dasharray="4 4" stroke="${css("--bad")}"` : ""}/><text x="${L - 6}" y="${Y(s) + 4}" text-anchor="end" font-size="10" fill="${css("--muted")}" font-family="IBM Plex Mono, monospace">${s.toFixed(2)}</text>`; });
   for (let i = 0; i <= N; i++) g += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="${css("--muted")}" font-family="IBM Plex Mono, monospace">${i}</text>`;
   g += `<text x="${W - R}" y="${Y(0.5) - 5}" text-anchor="end" font-size="10" fill="${css("--bad")}" font-family="Inter, sans-serif">lost the plot</text>`;
+  const check = run?.settings?.check ?? prefs.check, thr = run?.settings?.thr ?? prefs.thr;
+  if (check === "sim" && !run?.example) g += `<line x1="${L}" x2="${W - R}" y1="${Y(thr)}" y2="${Y(thr)}" stroke="${css("--ink")}" stroke-width="1.5" stroke-dasharray="2 3"/><text x="${L + 4}" y="${Y(thr) - 5}" font-size="10" fill="${css("--ink")}" font-family="Inter, sans-serif">checkpoint ${thr.toFixed(2)}</text>`;
   if (sims.length > 1) {
     const pts = sims.map((s, i) => `${X(i)},${Y(s)}`).join(" ");
     g += `<polygon points="${X(0)},${Y(0)} ${pts} ${X(sims.length - 1)},${Y(0)}" fill="${css("--cable")}" opacity=".12"/>`;
     g += `<polyline points="${pts}" fill="none" stroke="${css("--cable")}" stroke-width="2.5" stroke-linejoin="round"/>`;
   }
   sims.forEach((s, i) => { g += `<circle cx="${X(i)}" cy="${Y(s)}" r="${i === sims.length - 1 ? 5 : 3.5}" fill="${i === 0 ? css("--cable") : s >= 0.75 ? css("--good") : s >= 0.5 ? css("--warn") : css("--bad")}"/>`; });
+  (run?.caught || []).forEach(i => { if (i < sims.length) g += `<circle cx="${X(i)}" cy="${Y(sims[i])}" r="8" fill="none" stroke="${css("--bad")}" stroke-width="2"/><path d="M${X(i) - 4} ${Y(sims[i]) - 13} l8 -8 M${X(i) + 4} ${Y(sims[i]) - 13} l-8 -8" stroke="${css("--bad")}" stroke-width="2"/>`; });
   if (!sims.length) g += `<text x="${(W + L) / 2}" y="${H / 2}" text-anchor="middle" font-size="12" fill="${css("--muted")}" font-family="Inter, sans-serif">Similarity to the original, after each relay</text>`;
   svg.innerHTML = g;
 }
@@ -480,11 +630,95 @@ function showExampleChain() {
 showExampleChain();
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", drawChart);
 
+// ================= Test bench =================
+// Rewrites of the default message, labelled by a person. Scores were measured in Chrome: similarity can't separate
+// them with any threshold, while the contradiction check gets all but the last (a tense change both checks miss).
+const DEFAULT_MSG = "The deploy is blocked until the auth migration finishes on Thursday.";
+const BENCH = [
+  ["Deploys are on hold until the auth migration wraps up Thursday.", true],
+  ["Deploy blocked till Thu, pending auth migration.", true],
+  ["We can't ship until Thursday, when the login migration is finished.", true],
+  ["Don't deploy before Thursday.", true],
+  ["The deploy is not blocked; the auth migration finished on Thursday.", false],
+  ["The deploy is blocked until the auth migration finishes on Friday.", false],
+  ["The auth migration is blocked until the deploy finishes on Thursday.", false],
+  ["The deployment has been successfully initiated by the team.", false],
+  ["Thursday's bird migration is holding up every release.", false],
+  ["The deploy was blocked until the auth migration finished on Thursday.", false],
+];
+let bench = null; // { original, rows: [{text, same, sim, nli}] }
+async function scoreRow(original, text, same) {
+  const [a, b] = await embed([original, text]);
+  return { text, same, sim: Math.max(0, cos(a, b)), nli: await nli(original, unframe(text)) };
+}
+$("benchRun").onclick = async () => {
+  const btn = $("benchRun"); btn.disabled = true; btn.textContent = "Loading…";
+  const say = (msg, pct) => { $("benchStatus").textContent = msg; };
+  try {
+    T = T || await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2");
+    if (!embedder) { say("Loading MiniLM…"); embedder = await withRetry(() => T.pipeline("feature-extraction", "Xenova/all-MiniLM-L6-v2", { progress_callback: tracker("Matcher") }), "Matcher"); }
+    if (!nliModel) { say("Loading the contradiction model…"); await loadNLI(); }
+    const original = $("msg").value.trim() || DEFAULT_MSG, preset = original === DEFAULT_MSG;
+    say("Scoring…");
+    bench = { original, rows: [] };
+    if (preset) for (const [t, same] of BENCH) bench.rows.push(await scoreRow(original, t, same));
+    $("benchHelp").textContent = preset ? "Ten rewrites of the message, each labelled by a person as the same meaning or changed. A good check flags the changed ones and lets the rest through."
+      : "Your message isn't the default one, so there are no labelled rewrites. Type your own below and decide for yourself whether each check got it right.";
+    say(`Original: “${original}”`);
+    $("benchBody").hidden = false; btn.textContent = "Run it again"; renderBench();
+    if (!llm) setStatus(`Checkers loaded (MiniLM + contradiction model). Load the line to play the full game.`, null);
+  } catch (e) { console.error(e); say(`Couldn't load: ${e?.message || e}`); btn.textContent = "Retry"; }
+  btn.disabled = false;
+};
+$("ownForm").onsubmit = async e => {
+  e.preventDefault(); const t = $("own").value.trim(); if (!t || !bench) return;
+  bench.rows.push(await scoreRow(bench.original, t, null)); $("own").value = ""; renderBench();
+};
+function renderBench() {
+  if (!bench) return;
+  const thr = prefs.thr, labelled = bench.rows.filter(r => r.same !== null);
+  const simPass = r => r.sim >= thr - 1e-9, nliPass = r => r.nli.entailment >= 0.5;
+  const right = (pass, r) => pass(r) === r.same;
+  $("bSim").textContent = labelled.length ? `${labelled.filter(r => right(simPass, r)).length} of ${labelled.length}` : "–";
+  $("bNli").textContent = labelled.length ? `${labelled.filter(r => right(nliPass, r)).length} of ${labelled.length}` : "–";
+  $("bSimLbl").textContent = `right with similarity at ${thr.toFixed(2)}`;
+  const verdict = (pass, r) => {
+    const p = pass(r), cls = r.same === null ? "" : p === r.same ? "right" : "wrong";
+    const what = p ? "✓ passed" : "✗ caught", why = r.same === null ? "" : p === r.same ? "" : p ? "missed it" : "false alarm";
+    return `<span class="v ${cls}">${what}${why ? `<small>${why}</small>` : ""}</span>`;
+  };
+  const nliWhy = r => r.nli.entailment >= 0.5 ? `implies ${r.nli.entailment.toFixed(2)}` : r.nli.contradiction >= r.nli.neutral ? `contradicts ${r.nli.contradiction.toFixed(2)}` : `not implied ${r.nli.neutral.toFixed(2)}`;
+  const letter = i => String.fromCharCode(65 + i);
+  $("benchRows").innerHTML = bench.rows.map((r, i) => `<tr><td class="k">${letter(i)}</td><td></td>
+    <td>${r.same === null ? `<span class="label you">you decide</span>` : r.same ? `<span class="label same">same meaning</span>` : `<span class="label changed">changed</span>`}</td>
+    <td class="num">${r.sim.toFixed(2)}</td><td>${verdict(simPass, r)}</td><td>${verdict(nliPass, r).replace("</span>", `<small>${nliWhy(r)}</small></span>`)}</td></tr>`).join("");
+  [...$("benchRows").rows].forEach((tr, i) => tr.cells[1].textContent = bench.rows[i].text);
+  // Number line: where each rewrite lands on similarity, and which side of the threshold
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const W = 720, L = 20, R = 20, y0 = 70, x = s => L + s * (W - L - R);
+  let g = `<rect x="${x(0)}" y="${y0 - 26}" width="${x(thr) - x(0)}" height="52" fill="${css("--bad")}" opacity=".07"/>
+    <line x1="${x(0)}" x2="${x(1)}" y1="${y0}" y2="${y0}" stroke="${css("--line")}" stroke-width="2"/>`;
+  for (const t of [0, 0.25, 0.5, 0.75, 1]) g += `<text x="${x(t)}" y="${y0 + 42}" text-anchor="middle" font-size="11" fill="${css("--muted")}" font-family="IBM Plex Mono, monospace">${t.toFixed(2)}</text>`;
+  g += `<line x1="${x(thr)}" x2="${x(thr)}" y1="${y0 - 34}" y2="${y0 + 28}" stroke="${css("--ink")}" stroke-width="1.5" stroke-dasharray="3 3"/>
+    <text x="${x(thr) - 6}" y="${y0 - 38}" text-anchor="end" font-size="11" fill="${css("--bad")}" font-family="Inter, sans-serif">caught</text>
+    <text x="${x(thr) + 6}" y="${y0 - 38}" font-size="11" fill="${css("--good")}" font-family="Inter, sans-serif">passed</text>`;
+  const placed = [];
+  bench.rows.forEach((r, i) => {
+    let dy = 0; while (placed.some(([px, py]) => Math.abs(px - x(r.sim)) < 14 && py === dy)) dy = dy <= 0 ? -dy + 16 : -dy; placed.push([x(r.sim), dy]);
+    const c = r.same === null ? css("--muted") : r.same ? css("--good") : css("--bad");
+    g += `<circle cx="${x(r.sim)}" cy="${y0 + dy}" r="7" fill="${c}"/><text x="${x(r.sim)}" y="${y0 + dy + 4}" text-anchor="middle" font-size="9" font-weight="700" fill="#fff" font-family="IBM Plex Mono, monospace">${letter(i)}</text>`;
+  });
+  g += `<g font-size="11" font-family="Inter, sans-serif"><circle cx="${W - 210}" cy="14" r="5" fill="${css("--good")}"/><text x="${W - 200}" y="18" fill="${css("--muted")}">same meaning</text><circle cx="${W - 110}" cy="14" r="5" fill="${css("--bad")}"/><text x="${W - 100}" y="18" fill="${css("--muted")}">changed</text></g>`;
+  $("benchLine").innerHTML = g;
+}
+setCheck(); setThr(prefs.thr);
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", renderBench);
+
 // ================= Leaderboard =================
 function renderBoard() {
   const surv = prefs.lb === "surv";
   $("lbSurv").setAttribute("aria-pressed", surv); $("lbChaos").setAttribute("aria-pressed", !surv);
-  $("lbHelp").textContent = surv ? "Highest final similarity: messages that survive the line." : "Lowest final similarity, for messages of 6+ words: the best wreckage.";
+  $("lbHelp").textContent = (surv ? "Highest final similarity: messages that survive the line." : "Lowest final similarity, for messages of 6+ words: the best wreckage.") + " Chains with a checkpoint on don't count.";
   let rows = prefs.board.slice();
   if (!surv) rows = rows.filter(r => r.msg.split(/\s+/).length >= 6);
   rows.sort((a, b) => surv ? b.final - a.final : a.final - b.final);
@@ -495,7 +729,7 @@ function renderBoard() {
     tr.innerHTML = `<td>${i + 1}</td><td></td><td class="s"></td><td class="num">${r.final.toFixed(2)}</td>`;
     tr.children[1].textContent = r.who;
     tr.children[2].textContent = `${r.msg} → ${r.last}`;
-    tr.children[2].title = `${r.rounds} relays · ${["clear", "office", "bad cell", "tin can"][r.noise]} · ${r.style}`;
+    tr.children[2].title = `${r.rounds} relays · ${["clear", "office", "bad cell", "tin can"][r.noise]} · ${r.style}${r.check && r.check !== "off" ? ` · checkpoint: ${r.check === "sim" ? "similarity" : "contradiction"}` : ""}`;
     body.appendChild(tr);
   });
 }
@@ -510,7 +744,7 @@ renderBoard();
 $("copy").onclick = async () => {
   if (!run) return;
   const s = run.settings;
-  const txt = `📞 AI Telephone · ${s.rounds} relays · ${["clear line", "office phone", "bad cell", "tin can"][s.noise]} · ${s.style}\nStarted: “${run.original}”\nEnded:   “${run.texts.at(-1)}”\nFinal similarity ${run.final.toFixed(2)} · drift: ${run.sims.map(x => x.toFixed(2)).join(" → ")}`;
+  const txt = `📞 AI Telephone · ${s.rounds} relays · ${["clear line", "office phone", "bad cell", "tin can"][s.noise]} · ${s.style}${s.check !== "off" ? ` · checkpoint: ${s.check === "sim" ? `similarity ≥ ${s.thr.toFixed(2)}` : "contradiction"}${run.caught.length ? ` (caught ${run.caught.length})` : ""}` : ""}\nStarted: “${run.original}”\nEnded:   “${run.texts.at(-1)}”\nFinal similarity ${run.final.toFixed(2)} · drift: ${run.sims.map(x => x.toFixed(2)).join(" → ")}`;
   try { await navigator.clipboard.writeText(txt); } catch { const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
   toast("Result copied");
 };
