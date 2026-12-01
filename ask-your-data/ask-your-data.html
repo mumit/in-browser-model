@@ -410,7 +410,10 @@ async function loadTable(table, title, source) {
     if (/VARCHAR/.test(type)) {
       const k = (await q(`SELECT COUNT(DISTINCT ${c}) FROM ${ident(table)}`)).rows[0][0];
       const top = (await q(`SELECT ${c} FROM ${ident(table)} WHERE ${c} IS NOT NULL GROUP BY 1 ORDER BY COUNT(*) DESC, 1 LIMIT ${k <= 12 ? 12 : 3}`)).rows.map(r => r[0]);
-      col.summary = k <= 12 ? `${k} values: ${top.map(sqlStr).join(", ")}` : `${k} distinct, e.g. ${top.map(sqlStr).join(", ")}`;
+      // Long values (notes, descriptions) are cut short: in full they can double the prompt, and a long prompt can
+      // exceed the GPU's buffer limits in some browsers (Safari) while the model reads it.
+      const show = v => { v = String(v); if (v.length <= 40) return sqlStr(v); col.clipped = true; return sqlStr(v.slice(0, 37)).slice(0, -1) + "…'"; };
+      col.summary = k <= 12 ? `${k} values: ${top.map(show).join(", ")}` : `${k} distinct, e.g. ${top.map(show).join(", ")}`;
       col.short = k <= 12 ? `${k} values` : `${k} distinct`;
     } else if (/INT|DOUBLE|FLOAT|DECIMAL|REAL/.test(type)) {
       const [mn, mx] = (await q(`SELECT MIN(${c}), MAX(${c}) FROM ${ident(table)}`)).rows[0];
@@ -429,6 +432,7 @@ async function loadTable(table, title, source) {
 function schemaText(ds) {
   const lines = [`Table: ${ident(ds.table)} (${ds.rows.toLocaleString("en-US")} rows)`, "Columns:"];
   for (const c of ds.cols) lines.push(`- ${ident(c.name)} ${c.type}${c.summary ? ": " + c.summary : ""}`);
+  if (ds.cols.some(c => c.clipped)) lines.push(`Values ending in … are cut short: match them with LIKE, e.g. col LIKE 'Start of value%'.`);
   if (ds.today) lines.push(`The data ends on ${ds.today}. For "last week" or "last 30 days", count back from DATE '${ds.today}', not CURRENT_DATE.`);
   return lines.join("\n");
 }
@@ -591,7 +595,11 @@ async function ask(question) {
       else if (sql === prior.sql) card.note("Its second try was the same query.");
     }
     card.show(sql, res, log.tries.length > 1 && !res.error ? "fixed" : "model", log.tries.reduce((a, t) => a + t.genMs, 0));
-  } catch (e) { console.error(e); card.show("", { error: `The model failed while writing: ${String(e?.message || e).slice(0, 200)}`, refused: true, model: true }, "model"); }
+  } catch (e) {
+    console.error(e);
+    const gpu = backend.startsWith("webgpu"), tokens = (() => { try { return tok.apply_chat_template(messagesFor(question), { add_generation_prompt: true, return_dict: true }).input_ids.dims.at(-1); } catch { return null; } })();
+    card.show("", { error: `The model failed while writing: ${String(e?.message || e).slice(0, 200)}`, refused: true, model: true, gpu, tokens }, "model");
+  }
   card.el.classList.remove("busy");
   under(log);
   busy = false; $("askBtn").disabled = false;
@@ -658,6 +666,8 @@ function renderResult(el, res, dsRows) {
   if (res.error) {
     out.innerHTML = `<p class="err"></p>`; out.querySelector(".err").textContent = (res.refused ? "" : "DuckDB: ") + res.error;
     prov.className = "prov none"; prov.textContent = res.model ? "Try reloading the page, or write SQL yourself." : res.refused ? "Nothing ran." : "Edit the SQL and run it again, or rephrase the question.";
+    // Some browsers' WebGPU (Safari, in particular) gives a tab less GPU memory than others, so a long prompt can fail there.
+    if (res.model && res.gpu) prov.textContent = `The graphics card couldn't finish${res.tokens ? ` this ${res.tokens.toLocaleString("en-US")}-token prompt` : " this prompt"}. Some browsers give a tab less GPU memory than others. Try Chrome or Edge, or reload the page and use a CSV with fewer columns. You can also write SQL yourself.`;
     return;
   }
   const { fields, rows } = res;
@@ -820,7 +830,7 @@ if (!SAMPLES[prefs.dataset]) prefs.dataset = "signups";
 $("dataset").value = prefs.dataset;
 try { await startDuck(); await useSample(prefs.dataset); }
 catch (e) { console.error(e); $("dsname").textContent = "Couldn't start DuckDB"; $("seen").textContent = String(e?.message || e); toast("DuckDB couldn't load. Check your connection to cdn.jsdelivr.net."); }
-window.__ayd = { q, guard, extractSQL, writeSQL, runSQL, ask, transcribe, get DS() { return DS; }, get llm() { return llm; } }; // for tests
+window.__ayd = { q, guard, extractSQL, writeSQL, messagesFor, runSQL, ask, transcribe, get DS() { return DS; }, get llm() { return llm; } }; // for tests
 </script>
 </body>
 </html>
