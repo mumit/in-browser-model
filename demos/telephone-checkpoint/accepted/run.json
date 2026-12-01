@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "config": "local source aaa13de40a62",
+  "steps": [
+    {
+      "step": "web /Users/[user]/Development/AI/in-browser-model/demos/telephone-checkpoint/storyboard.toml",
+      "ok": true,
+      "seconds": 95.4
+    },
+    {
+      "step": "edit /Users/[user]/Development/AI/in-browser-model/demos/telephone-checkpoint/edit.toml",
+      "ok": true,
+      "seconds": 12.5
+    }
+  ],
+  "ok": true,
+  "unchecked": 22,
+  "flagged": 0,
+  "kept": [],
+  "scan_status": "completed",
+  "review_status": "completed",
+  "errors": [],
+  "inputs": {
+    "config_sha256": "57eb756b7f9f9f93c77d22e1dc5e64cfe110fccda07abcf3b51a9cb906154c8c",
+    "reshoot": "0.3.15",
+    "stories": [
+      {
+        "sha256": "66133f81f6bf41e9458c9c4f5b725cddf8d363aa2551560d7f7142ff8569d801",
+        "kind": "web"
+      }
+    ],
+    "render_state": {
+      "schema_version": 1,
+      "sha256": "31719443f160c76ff0501ca31c4c8cdbd4fd313f5ce400875d00fe3377525719",
+      "files": [
+        {
+          "key": "project",
+          "kind": "project",
+          "path": "reshoot.toml",
+          "sha256": "57eb756b7f9f9f93c77d22e1dc5e64cfe110fccda07abcf3b51a9cb906154c8c"
+        },
+        {
+          "key": "take:0",
+          "kind": "story",
+          "path": "storyboard.toml",
+          "sha256": "66133f81f6bf41e9458c9c4f5b725cddf8d363aa2551560d7f7142ff8569d801"
+        },
+        {
+          "key": "edit",
+          "kind": "edit",
+          "path": "edit.toml",
+          "sha256": "0178870feaf2a2b0936a62d98fce00a421cac53131c5c03c3efa3acea43eb4f2"
+        }
+      ]
+    },
+    "capture_state": {
+      "schema_version": 1,
+      "sha256": "31719443f160c76ff0501ca31c4c8cdbd4fd313f5ce400875d00fe3377525719",
+      "files": [
+        {
+          "key": "project",
+          "kind": "project",
+          "path": "reshoot.toml",
+          "sha256": "57eb756b7f9f9f93c77d22e1dc5e64cfe110fccda07abcf3b51a9cb906154c8c"
+        },
+        {
+          "key": "take:0",
+          "kind": "story",
+          "path": "storyboard.toml",
+          "sha256": "66133f81f6bf41e9458c9c4f5b725cddf8d363aa2551560d7f7142ff8569d801"
+        },
+        {
+          "key": "edit",
+          "kind": "edit",
+          "path": "edit.toml",
+          "sha256": "0178870feaf2a2b0936a62d98fce00a421cac53131c5c03c3efa3acea43eb4f2"
+        }
+      ]
+    },
+    "fixtures": [],
+    "recording_config_sha256": "6e7b7fdd4e5168edd6c71953e5c8785e64375d3883f6864a89cc2c40a6196908",
+    "edit_sha256": "0178870feaf2a2b0936a62d98fce00a421cac53131c5c03c3efa3acea43eb4f2",
+    "tracked_diff_sha256": "d9b3999679f9af3b26d5bd9810bd66bb7aff05e8f8d1111e5df9dbb3eaf4f036",
+    "commit": "00228cde5a3a13288910b23f87462e422a9386d3",
+    "dirty": true,
+    "dirty_index_sha256": "58a7f02b8def48f5258350c5f9b3053893f9befa057c8ada2600045933c0074e"
+  },
+  "id": "995a549d310c4f0fbc01f46bb19773ff",
+  "exports": {},
+  "mode": "final",
+  "review": "/Users/mumitkhan/Development/AI/in-browser-model/demos/telephone-checkpoint/takes/runs/995a549d310c4f0fbc01f46bb19773ff/review",
+  "seconds": 119.6,
+  "finished_at": "2026-12-01T04:24:03.864323+00:00",
+  "files": [
+    {
+      "path": "takes/demo.take.json",
+      "sha256": "82ea60efcb050c6215bb74fd9f8da0c966eeb91777bdf54ed5bc0c42b71e7a3f"
+    },
+    {
+      "path": "takes/demo.evidence/app.png",
+      "sha256": "ea6034bbd6ceacc21a2a8635752f380dc2030f69b18c0cb4358d2f58101eb103"
+    },
+    {
+      "path": "takes/demo.evidence/checkpoint.png",
+      "sha256": "5624ed6c99ebd87ed505f68606053c6cf05b20996065237833d1c212b1545fc5"
+    },
+    {
+      "path": "takes/demo.evidence/bench.png",
+      "sha256": "94f0779f878e17e129e9d9d98ccff2c5d10077eb99aeb63d3c0ebf84896b7004"
+    },
+    {
+      "path": "takes/demo.evidence/end.png",
+      "sha256": "225a1dc41df70d0c2a0ee869f4c050a714bcffce15b7b0ee65eee96abb89b7ed"
+    },
+    {
+      "path": "takes/demo.evidence/raise.png",
+      "sha256": "f8c3ad26f88bd53bf24603e4c863397f44bf6c81be73fb513e03ef795918f973"
+    },
+    {
+      "path": "takes/demo.evidence/nli.png",
+      "sha256": "225a1dc41df70d0c2a0ee869f4c050a714bcffce15b7b0ee65eee96abb89b7ed"
+    },
+    {
+      "path": "takes/demo.evidence/line.png",
+      "sha256": "cf60d2b4e9238df60e78c3a9b538642ff465fa481b838f054069cf6b21a3c9d9"
+    }
+  ],
+  "expectations_status": "passed",
+  "expectations_count": 6,
+  "record": true
+}

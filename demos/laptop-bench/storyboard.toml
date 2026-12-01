@@ -1,0 +1,124 @@
+schema_version = 1
+id = "laptop-bench"
+url = "http://127.0.0.1:8777/"
+size = "1024x576@2"
+timeout = 1200
+
+[caption]
+position = "bottom"
+margin = 0.03
+
+[[beat]]
+id = "gallery"
+purpose = "Start on the app gallery"
+caption = "A gallery of in-browser AI apps"
+hold = 2
+[[beat.expect]]
+type = "text"
+target = {css = "h1"}
+contains = "In-Browser Model Lab"
+
+[[beat]]
+id = "open"
+purpose = "Open How Fast Is Your Laptop? from the gallery"
+caption = "Open How Fast Is Your Laptop?"
+hold = 1.2
+[[beat.action]]
+type = "click"
+target = {css = "a.open[href='laptop-bench/laptop-bench.html']"}
+[[beat.expect]]
+type = "url"
+contains = "laptop-bench/laptop-bench.html"
+[[beat.expect]]
+type = "text"
+target = {css = "#spec"}
+contains = "Graphics"
+
+[[beat]]
+id = "run1"
+purpose = "SmolLM2 135M, the same q4 file, on the GPU and then the CPU"
+caption = "Same model, same file: first on the GPU, then on the CPU"
+hold = 0.5
+[[beat.action]]
+type = "scroll"
+dy = 150
+[[beat.action]]
+type = "click"
+target = {css = "#go"}
+[[beat.expect]]
+type = "text"
+target = {css = "#g-cpu [data-k=ref]"}
+contains = "✓ Same words as the reference"
+timeout = 900000
+
+[[beat]]
+id = "same"
+purpose = "About 20x faster on the GPU, and the same words on both"
+caption = "About 20x faster on the GPU. The same words on both."
+hold = 3.4
+[[beat.expect]]
+type = "text"
+target = {css = "#g-gpu [data-k=ref]"}
+contains = "✓ Same words as the reference"
+
+[[beat]]
+id = "switch"
+purpose = "Qwen2.5 0.5B, with the GPU's faster q4f16 file"
+caption = "Now a bigger model, with the GPU's “faster” file"
+hold = 1
+[[beat.action]]
+type = "select"
+target = {css = "#model"}
+option = "qwen"
+[[beat.action]]
+type = "select"
+target = {css = "#file"}
+option = "usual"
+[[beat.action]]
+type = "click"
+target = {css = "[data-run='gpu']"}
+[[beat.expect]]
+type = "text"
+target = {css = "#testDesc"}
+contains = "GPU q4f16"
+
+[[beat]]
+id = "run2"
+purpose = "Download and run Qwen2.5 0.5B q4f16 on the GPU"
+caption = "Now a bigger model, with the GPU's “faster” file"
+hold = 0.3
+[[beat.action]]
+type = "click"
+target = {css = "#go"}
+[[beat.expect]]
+type = "text"
+target = {css = "#g-gpu [data-k=ref]"}
+contains = "Different words"
+timeout = 900000
+
+[[beat]]
+id = "differs"
+purpose = "Slightly faster, but different words from the first token"
+caption = "Faster file, different words from the very first one"
+hold = 2.6
+[[beat.expect]]
+type = "text"
+target = {css = "#g-gpu [data-k=ref]"}
+contains = "from token 1"
+
+[[beat]]
+id = "loop"
+purpose = "What it wrote: a loop of 'long long long'"
+caption = "What it wrote: “long long long…”"
+hold = 3.4
+[[beat.action]]
+type = "scroll"
+dy = 520
+[[beat.expect]]
+type = "text"
+target = {css = "#o-gpu mark"}
+contains = "long long long"
+
+[[beat]]
+id = "end"
+hold = 0.5

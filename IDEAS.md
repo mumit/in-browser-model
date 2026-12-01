@@ -34,13 +34,13 @@ Audience: AI/ML engineers, product managers and other technical folks.
 | 15 | Comment-section filter | Tool | Idea (low priority) |
 | 16 | Model X-ray | Experiment | Parked (per-layer states may not be exposed) |
 | 17 | Telephone checkpoint | Game (extend Telephone) | Built: in `ai-telephone/` |
-| 18 | How fast is your laptop? | Tool | Next (3rd) |
+| 18 | How fast is your laptop? | Tool | Built: `laptop-bench/` |
 | 19 | Local privacy filter for cloud AI | Tool | Idea |
 | 20 | A model that knows when to ask for help | Experiment | Idea |
 | 21 | Private image descriptions | Tool | Idea |
 | 22 | Built-in model vs. your own | Experiment | Idea |
 
-All seven built apps run end to end in Chrome; the recorded demos for the first six are in `docs/demo/`.
+All eight built apps run end to end in Chrome; the recorded demos are in `docs/demo/`.
 
 ## Next up
 
@@ -50,7 +50,7 @@ The theme for the next round, from the lessons post: how far can a small model g
 |---|---|---|---|
 | ✓ | Ask your data out loud (#8) | Turn a question into SQL for one table | Built. The 1.5B model got 22 of 28 test questions right; misses include a percentage that came out as 100% because its filter shrank the denominator. |
 | ✓ | Telephone checkpoint (#17) | Stop the chain when the meaning drifts too far | Built. Similarity can't separate good relays from bad ones (5 of 10 on the bench at any threshold: "not blocked" scores 0.97); a 90 MB contradiction model gets 9 of 10. Both miss a tense change. |
-| 3 | How fast is your laptop? (#18) | Run a fixed prompt and compare against a reference | Devices that are slow or give a different answer |
+| ✓ | How fast is your laptop? (#18) | Run a fixed prompt and compare against a reference | Built. With the same q4 file, GPU and CPU wrote identical words on the reference machine (168 vs 8 tokens/s for SmolLM2). The GPU's "faster" q4f16 file matched for SmolLM2 but sent Qwen2.5 0.5B into a loop from token 1. |
 | 4 | Any page, voice-controlled (#5) | Choose one of the page's own buttons or fields | Accuracy as the tool list grows from 5 to 30 |
 | 5 | A rubber duck that interrupts (#6) | Decide whether two statements contradict each other | Pairs the classifier gets wrong |
 
@@ -276,6 +276,8 @@ Ideas suggested in replies to the posts can jump the queue: build a small versio
 **What it teaches:** That the user's device is part of the product: speed, and whether the same prompt gives the same answer.
 
 **Building blocks:** One small LLM, a timer, and a hash of the reference output.
+
+**What we found building it:** on the reference machine (M3 Pro, Chrome), the GPU and CPU wrote exactly the same 128 tokens when they loaded the same q4 file, for both SmolLM2 135M and Qwen2.5 0.5B, and each was repeatable. So the "different answers on the CPU" seen in Prompt Golf and Ask Your Data most likely came from those apps loading a different quantized file on each backend, not from the hardware. Loading the GPU's usual q4f16 file changed nothing for SmolLM2 (and was 17% faster), but sent Qwen2.5 0.5B into "long long long…" from the first token. A "faster" file can quietly produce nonsense, and only comparing against a reference shows it.
 
 ### 19. Local privacy filter for cloud AI
 

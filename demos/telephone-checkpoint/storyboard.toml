@@ -1,0 +1,100 @@
+schema_version = 1
+id = "telephone-checkpoint"
+url = "http://127.0.0.1:8777/ai-telephone/ai-telephone.html"
+size = "1024x576@2"
+timeout = 600
+
+[caption]
+position = "bottom"
+margin = 0.03
+
+[[beat]]
+id = "app"
+purpose = "AI Telephone: a message passed down a chain of AI relays"
+caption = "AI Telephone passes a message down a chain of AI relays"
+hold = 2.2
+[[beat.expect]]
+type = "text"
+target = {css = "#msg"}
+contains = "The deploy is blocked"
+
+[[beat]]
+id = "checkpoint"
+purpose = "The new checkpoint card, between relays"
+caption = "Where do you check what each step passes on?"
+hold = 2
+[[beat.action]]
+type = "scroll"
+dy = 480
+[[beat.expect]]
+type = "visible"
+target = {css = "[data-check='sim']"}
+
+[[beat]]
+id = "bench"
+purpose = "Jump to the test bench and load the two checkers"
+caption = "Test two checks on ten rewrites a person labelled"
+hold = 0.3
+[[beat.action]]
+type = "click"
+target = {css = "a.jump"}
+[[beat.action]]
+type = "click"
+target = {css = "#benchRun"}
+[[beat.expect]]
+type = "text"
+target = {css = "#bNli"}
+contains = "9 of 10"
+timeout = 300000
+
+[[beat]]
+id = "line"
+purpose = "Similarity at 0.60 gets 5 of 10; the changed meanings sit right of the threshold"
+caption = "Similarity: 5 of 10. “Not blocked” scores 0.97."
+hold = 4
+[[beat.action]]
+type = "scroll"
+dy = 430
+[[beat.expect]]
+type = "text"
+target = {css = "#bSim"}
+contains = "5 of 10"
+
+[[beat]]
+id = "raise"
+purpose = "Raise the threshold to 0.75: it gets worse, not better"
+caption = "Raise the threshold: 4 of 10. It never gets better."
+hold = 2.6
+[[beat.action]]
+type = "key"
+target = {css = "#thr2"}
+key = "ArrowRight"
+[[beat.action]]
+type = "key"
+target = {css = "#thr2"}
+key = "ArrowRight"
+[[beat.action]]
+type = "key"
+target = {css = "#thr2"}
+key = "ArrowRight"
+[[beat.expect]]
+type = "text"
+target = {css = "#bSim"}
+contains = "4 of 10"
+
+[[beat]]
+id = "nli"
+purpose = "The contradiction check gets 9 of 10; both miss the tense change"
+caption = "A contradiction check: 9 of 10. Both miss a tense change."
+hold = 4.4
+[[beat.action]]
+type = "scroll"
+dy = 420
+[[beat.expect]]
+type = "text"
+target = {css = "#benchRows"}
+contains = "contradicts"
+
+[[beat]]
+id = "end"
+hold = 0.5

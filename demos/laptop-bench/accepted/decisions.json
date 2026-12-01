@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "run_id": "1c5875f51ecb462ba130b539fb7e2ed4",
+  "binding": "9efca0c838f50a450830894abdb6c3587b0150c1c5d29103d423a67a83439072",
+  "decisions": {
+    "laptop-bench/differs": "accepted",
+    "laptop-bench/end": "accepted",
+    "laptop-bench/gallery": "accepted",
+    "laptop-bench/loop": "accepted",
+    "laptop-bench/open": "accepted",
+    "laptop-bench/run1": "accepted",
+    "laptop-bench/run2": "accepted",
+    "laptop-bench/same": "accepted",
+    "laptop-bench/switch": "accepted",
+    "video": "accepted"
+  },
+  "recorded_by": "reshoot accept",
+  "recorded_at": "2026-12-01T05:06:08+00:00"
+}

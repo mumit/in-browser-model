@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "run_id": "995a549d310c4f0fbc01f46bb19773ff",
+  "binding": "010ad9c8b68dcf1f2447c7a039b6da429b1c43ebec5fbc9c891ed7fcc0d2db8d",
+  "decisions": {
+    "telephone-checkpoint/app": "accepted",
+    "telephone-checkpoint/bench": "accepted",
+    "telephone-checkpoint/checkpoint": "accepted",
+    "telephone-checkpoint/end": "accepted",
+    "telephone-checkpoint/line": "accepted",
+    "telephone-checkpoint/nli": "accepted",
+    "telephone-checkpoint/raise": "accepted",
+    "video": "accepted"
+  },
+  "recorded_by": "reshoot accept",
+  "recorded_at": "2026-12-01T05:06:15+00:00"
+}

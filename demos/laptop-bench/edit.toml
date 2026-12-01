@@ -1,0 +1,42 @@
+schema_version = 1
+output = "demo-final.mp4"
+
+[[part]]
+card = "How fast is your laptop? The same small AI model on your GPU and your CPU, in a browser tab."
+duration = 2.8
+
+[[part]]
+take = 0
+start = 0
+through = "open"
+
+[[part]]
+take = 0
+start = "run1"
+through = "run1"
+speed = 8
+label = "Sped up 8x"
+
+[[part]]
+take = 0
+start = "same"
+through = "switch"
+
+[[part]]
+take = 0
+start = "run2"
+through = "run2"
+speed = 8
+label = "Sped up 8x"
+
+[[part]]
+take = 0
+start = "differs"
+end = "end"
+
+[[part]]
+card = "Same file: same words. A “faster” file: nonsense, and only a reference shows it. Nothing leaves your computer."
+duration = 3.2
+
+[[export]]
+preset = "x"

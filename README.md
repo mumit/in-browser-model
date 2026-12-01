@@ -1,6 +1,6 @@
 # In-Browser Model Lab
 
-Seven small apps and games that run AI models entirely in the browser (WebGPU, with a CPU fallback) using [Transformers.js](https://github.com/huggingface/transformers.js), [Kokoro](https://www.npmjs.com/package/kokoro-js) and [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview). No server, no API keys. Model weights download from Hugging Face on first use and are cached in the browser.
+Eight small apps and games that run AI models entirely in the browser (WebGPU, with a CPU fallback) using [Transformers.js](https://github.com/huggingface/transformers.js), [Kokoro](https://www.npmjs.com/package/kokoro-js) and [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview). No server, no API keys. Model weights download from Hugging Face on first use and are cached in the browser.
 
 | App | What it is | Download |
 |---|---|---|
@@ -10,13 +10,14 @@ Seven small apps and games that run AI models entirely in the browser (WebGPU, w
 | [AI Telephone](ai-telephone/ai-telephone.html) | A sentence passes through AI relays (speak → noisy line → hear → retell), with a meaning-drift chart, an optional checkpoint between relays, and a bench that tests which check works | ~980 MB (bench alone ~113 MB) |
 | [Outage at 3 A.M.](outage-adventure/outage-adventure.html) | An on-call text adventure: a rules engine owns the truth, a small model parses and narrates, and a grounding check flags invented details | 0 MB to play, +23 MB to type anything, +790 MB for the narrator |
 | [AI Debate Club](debate-club/debate-club.html) | Two models with silly personas debate out loud; a judge model scores it, with probabilities, and the room votes by applause | ~210 MB – 2 GB |
+| [How Fast Is Your Laptop?](laptop-bench/laptop-bench.html) | The same small model on your GPU and your CPU: tokens per second, and whether each writes the same words as a reference machine | ~180–790 MB |
 | [Ask Your Data](ask-your-data/ask-your-data.html) | Ask a question about a CSV; a small coding model writes the SQL, DuckDB runs it in the tab, and every answer shows its query | ~1.3–2.4 GB |
 
 `index.html` is the landing page. Each folder has the app (a single HTML file) and a `PROMPT.md` that rebuilds it from scratch. `IDEAS.md` lists more ideas.
 
 ![All six apps running in the browser: a debate verdict, a model unsure of a name, a narrator checked against the facts, a prompt golf albatross, a telephone chain that flips the meaning, and slides that follow speech](docs/demo/teaser/teaser-readme.gif)
 
-The payoff moment of the first six apps, recorded in real time. Full demos: [Prompt Golf](docs/demo/prompt-golf/demo-final.mp4) · [Nervous Narrator](docs/demo/nervous-narrator/demo-final.mp4) · [Slides That Follow You](docs/demo/follow-slides/demo-final.mp4) · [AI Telephone](docs/demo/ai-telephone/demo-final.mp4) · [Outage at 3 A.M.](docs/demo/outage-adventure/demo-final.mp4) · [AI Debate Club](docs/demo/debate-club/demo-final.mp4) ([GIF](docs/demo/debate-club/demo-final-readme.gif)) · [Ask Your Data](docs/demo/ask-your-data/demo-final.mp4). The recording sources are in `demos/`; re-record one with [reshoot](https://github.com/mumit/reshoot), for example `reshoot run demos/prompt-golf/reshoot.toml`.
+The payoff moment of the first six apps, recorded in real time. Full demos: [Prompt Golf](docs/demo/prompt-golf/demo-final.mp4) · [Nervous Narrator](docs/demo/nervous-narrator/demo-final.mp4) · [Slides That Follow You](docs/demo/follow-slides/demo-final.mp4) · [AI Telephone](docs/demo/ai-telephone/demo-final.mp4) · [Outage at 3 A.M.](docs/demo/outage-adventure/demo-final.mp4) · [AI Debate Club](docs/demo/debate-club/demo-final.mp4) ([GIF](docs/demo/debate-club/demo-final-readme.gif)) · [Ask Your Data](docs/demo/ask-your-data/demo-final.mp4) · [How Fast Is Your Laptop?](docs/demo/laptop-bench/demo-final.mp4), plus a short clip of [AI Telephone's checkpoint bench](docs/demo/telephone-checkpoint/demo-final.mp4). The recording sources are in `demos/`; re-record one with [reshoot](https://github.com/mumit/reshoot), for example `reshoot run demos/prompt-golf/reshoot.toml`.
 
 ## Run locally
 
@@ -40,7 +41,7 @@ python3 -m http.server 8000
 - **Browser:** recent Chrome or Edge on a laptop. Without WebGPU, models run on the CPU, single-threaded on GitHub Pages because it can't set cross-origin isolation headers.
 - **Networks:** corporate networks may block `huggingface.co` or `cdn.jsdelivr.net`.
 - **Storage:** scores, settings and cached models live only in each viewer's browser.
-- **Status:** All seven apps run end to end in Chrome on WebGPU; the recorded demos above show each one. The demos use typed input, so speaking into the microphone has had less testing than typing. On the CPU fallback, models run 3–4 times slower and can give different answers.
+- **Status:** All eight apps run end to end in Chrome on WebGPU; the recorded demos above show each one. The demos use typed input, so speaking into the microphone has had less testing than typing. On the CPU fallback, models run 3–4 times slower and can give different answers.
 - **Downloads:** dropped connections retry the same file automatically (up to 3 times) instead of switching to a bigger model format.
 
 ## License

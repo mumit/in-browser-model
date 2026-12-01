@@ -1,0 +1,32 @@
+1
+00:00:02,802 --> 00:00:05,109
+AI Telephone passes a message down a chain of AI relays
+
+2
+00:00:05,109 --> 00:00:07,551
+Where do you check what each step passes on?
+
+3
+00:00:07,551 --> 00:00:07,551
+Where do you check what each step passes on?
+
+4
+00:00:07,551 --> 00:00:14,834
+Test two checks on ten rewrites a person labelled
+
+5
+00:00:14,834 --> 00:00:14,837
+Test two checks on ten rewrites a person labelled
+
+6
+00:00:14,837 --> 00:00:19,349
+Similarity: 5 of 10. “Not blocked” scores 0.97.
+
+7
+00:00:19,349 --> 00:00:23,523
+Raise the threshold: 4 of 10. It never gets better.
+
+8
+00:00:23,523 --> 00:00:28,445
+A contradiction check: 9 of 10. Both miss a tense change.
+

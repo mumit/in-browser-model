@@ -1,0 +1,48 @@
+1
+00:00:02,823 --> 00:00:04,947
+A gallery of in-browser AI apps
+
+2
+00:00:04,947 --> 00:00:07,072
+Open How Fast Is Your Laptop?
+
+3
+00:00:07,072 --> 00:00:07,073
+Open How Fast Is Your Laptop?
+
+4
+00:00:07,073 --> 00:00:14,990
+Same model, same file: first on the GPU, then on the CPU
+
+5
+00:00:14,990 --> 00:00:14,992
+Same model, same file: first on the GPU, then on the CPU
+
+6
+00:00:14,992 --> 00:00:18,470
+About 20x faster on the GPU. The same words on both.
+
+7
+00:00:18,470 --> 00:00:22,044
+Now a bigger model, with the GPU's “faster” file
+
+8
+00:00:22,044 --> 00:00:22,045
+Now a bigger model, with the GPU's “faster” file
+
+9
+00:00:22,045 --> 00:00:24,597
+Now a bigger model, with the GPU's “faster” file
+
+10
+00:00:24,597 --> 00:00:24,598
+Now a bigger model, with the GPU's “faster” file
+
+11
+00:00:24,598 --> 00:00:27,292
+Faster file, different words from the very first one
+
+12
+00:00:27,292 --> 00:00:31,228
+What it wrote: “long long long…”
+

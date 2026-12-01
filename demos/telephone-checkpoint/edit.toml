@@ -1,0 +1,30 @@
+schema_version = 1
+output = "demo-final.mp4"
+
+[[part]]
+card = "Checking each step of an AI pipeline with a similarity score? Here's what it misses."
+duration = 2.8
+
+[[part]]
+take = 0
+start = 0
+through = "checkpoint"
+
+[[part]]
+take = 0
+start = "bench"
+through = "bench"
+speed = 6
+label = "Download sped up 6x"
+
+[[part]]
+take = 0
+start = "line"
+end = "end"
+
+[[part]]
+card = "Similarity measures topic, not meaning. Pick the check that fits the failure. All in your browser tab."
+duration = 3
+
+[[export]]
+preset = "x"

@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "config": "local source d07c52116f5c",
+  "steps": [
+    {
+      "step": "web /Users/[user]/Development/AI/in-browser-model/demos/laptop-bench/storyboard.toml",
+      "ok": true,
+      "seconds": 155.7
+    },
+    {
+      "step": "edit /Users/[user]/Development/AI/in-browser-model/demos/laptop-bench/edit.toml",
+      "ok": true,
+      "seconds": 16.3
+    }
+  ],
+  "ok": true,
+  "unchecked": 24,
+  "flagged": 0,
+  "kept": [],
+  "scan_status": "completed",
+  "review_status": "completed",
+  "errors": [],
+  "inputs": {
+    "config_sha256": "57eb756b7f9f9f93c77d22e1dc5e64cfe110fccda07abcf3b51a9cb906154c8c",
+    "reshoot": "0.3.15",
+    "stories": [
+      {
+        "sha256": "2f3841ebd493f15a1d1eebb490f2545d2bb653ba26c94d241c98cc5fd63746bb",
+        "kind": "web"
+      }
+    ],
+    "render_state": {
+      "schema_version": 1,
+      "sha256": "3eb827822d12ec1199a946bf22ef2ab203eff8f8d093ba9d08d1f46ee6047504",
+      "files": [
+        {
+          "key": "project",
+          "kind": "project",
+          "path": "reshoot.toml",
+          "sha256": "57eb756b7f9f9f93c77d22e1dc5e64cfe110fccda07abcf3b51a9cb906154c8c"
+        },
+        {
+          "key": "take:0",
+          "kind": "story",
+          "path": "storyboard.toml",
+          "sha256": "2f3841ebd493f15a1d1eebb490f2545d2bb653ba26c94d241c98cc5fd63746bb"
+        },
+        {
+          "key": "edit",
+          "kind": "edit",
+          "path": "edit.toml",
+          "sha256": "04955afb93ae9440f2e7e1239ea3b1ee349679cb23a016542701ad85148f036d"
+        }
+      ]
+    },
+    "capture_state": {
+      "schema_version": 1,
+      "sha256": "3eb827822d12ec1199a946bf22ef2ab203eff8f8d093ba9d08d1f46ee6047504",
+      "files": [
+        {
+          "key": "project",
+          "kind": "project",
+          "path": "reshoot.toml",
+          "sha256": "57eb756b7f9f9f93c77d22e1dc5e64cfe110fccda07abcf3b51a9cb906154c8c"
+        },
+        {
+          "key": "take:0",
+          "kind": "story",
+          "path": "storyboard.toml",
+          "sha256": "2f3841ebd493f15a1d1eebb490f2545d2bb653ba26c94d241c98cc5fd63746bb"
+        },
+        {
+          "key": "edit",
+          "kind": "edit",
+          "path": "edit.toml",
+          "sha256": "04955afb93ae9440f2e7e1239ea3b1ee349679cb23a016542701ad85148f036d"
+        }
+      ]
+    },
+    "fixtures": [],
+    "recording_config_sha256": "6e7b7fdd4e5168edd6c71953e5c8785e64375d3883f6864a89cc2c40a6196908",
+    "edit_sha256": "04955afb93ae9440f2e7e1239ea3b1ee349679cb23a016542701ad85148f036d",
+    "tracked_diff_sha256": "d9b3999679f9af3b26d5bd9810bd66bb7aff05e8f8d1111e5df9dbb3eaf4f036",
+    "commit": "00228cde5a3a13288910b23f87462e422a9386d3",
+    "dirty": true,
+    "dirty_index_sha256": "58a7f02b8def48f5258350c5f9b3053893f9befa057c8ada2600045933c0074e"
+  },
+  "id": "1c5875f51ecb462ba130b539fb7e2ed4",
+  "exports": {},
+  "mode": "final",
+  "review": "/Users/mumitkhan/Development/AI/in-browser-model/demos/laptop-bench/takes/runs/1c5875f51ecb462ba130b539fb7e2ed4/review",
+  "seconds": 184.7,
+  "finished_at": "2026-12-01T04:27:08.734600+00:00",
+  "files": [
+    {
+      "path": "takes/demo.take.json",
+      "sha256": "6f52f1dcaa6e18f29c46a7f58e2a76671777e5a8a1434d81dde013825764c5de"
+    },
+    {
+      "path": "takes/demo.evidence/same.png",
+      "sha256": "e271db9af6cff49c50b79bde62a04b8cb6ba6937f67a70b31fb0402139697527"
+    },
+    {
+      "path": "takes/demo.evidence/gallery.png",
+      "sha256": "858169349cb57f7d7cc8b099fe02774578b00547d608ca889747252c0af5857b"
+    },
+    {
+      "path": "takes/demo.evidence/end.png",
+      "sha256": "939c360886ffea0daa57ed62c67f42be065f95d9302edbf21e69f7b3b994b2f5"
+    },
+    {
+      "path": "takes/demo.evidence/differs.png",
+      "sha256": "de70c5a5ec7a50ac5d14b4ed621462054d052ab735c351a97ff45e5bfffdf133"
+    },
+    {
+      "path": "takes/demo.evidence/switch.png",
+      "sha256": "ff18184a0897e91ff812da7b634a32676395106cc89e5ff8b3fbf455e677e076"
+    },
+    {
+      "path": "takes/demo.evidence/open.png",
+      "sha256": "1c50f060287350539785730b33b8eeb9239caead1be900a7e8226879b021652f"
+    },
+    {
+      "path": "takes/demo.evidence/loop.png",
+      "sha256": "939c360886ffea0daa57ed62c67f42be065f95d9302edbf21e69f7b3b994b2f5"
+    },
+    {
+      "path": "takes/demo.evidence/run1.png",
+      "sha256": "e271db9af6cff49c50b79bde62a04b8cb6ba6937f67a70b31fb0402139697527"
+    },
+    {
+      "path": "takes/demo.evidence/run2.png",
+      "sha256": "de70c5a5ec7a50ac5d14b4ed621462054d052ab735c351a97ff45e5bfffdf133"
+    }
+  ],
+  "expectations_status": "passed",
+  "expectations_count": 9,
+  "record": true
+}

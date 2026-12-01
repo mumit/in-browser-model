@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Fast Is Your Laptop?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@600;800&family=Inter:wght@400;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: a dyno test bench. Your machine on the left, the run in the middle as two gauges (GPU and CPU), and what came out underneath, checked against a reference answer word for word. */
+:root {
+  --bg: #f3f2ee;
+  --card: #ffffff;
+  --card2: #f8f7f3;
+  --ink: #1b1a17;
+  --muted: #66625a;
+  --line: #dcd8cf;
+  --volt: #d9480f;
+  --volt-ink: #ffffff;
+  --gpu: #6d28d9;
+  --cpu: #0e7490;
+  --ok: #1c7c4a;
+  --bad: #c2362f;
+  --diff: #ffe1d1;
+  --display: "Oxanium", "Inter", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12110f; --card: #1b1a17; --card2: #22201c; --ink: #ece9e2; --muted: #a29d92; --line: #312e28;
+    --volt: #ff7a3d; --volt-ink: #1b0d05; --gpu: #a78bfa; --cpu: #38bdf8; --ok: #4fcf8a; --bad: #ff7a70; --diff: #4a2a17; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] { --bg: #12110f; --card: #1b1a17; --card2: #22201c; --ink: #ece9e2; --muted: #a29d92; --line: #312e28; --volt: #ff7a3d; --volt-ink: #1b0d05; --gpu: #a78bfa; --cpu: #38bdf8; --ok: #4fcf8a; --bad: #ff7a70; --diff: #4a2a17; color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--body); padding: 22px max(16px, env(safe-area-inset-right, 0px)) 48px max(16px, env(safe-area-inset-left, 0px)); }
+.wrap { max-width: 1160px; margin: 0 auto; display: grid; gap: 18px; }
+.wrap > * { min-width: 0; }
+select, button { font: inherit; color: inherit; }
+select { background: var(--card2); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; min-width: 0; max-width: 100%; }
+button { border: 1px solid var(--line); background: var(--card2); border-radius: 6px; padding: 8px 14px; cursor: pointer; font-weight: 600; }
+button.primary { background: var(--volt); color: var(--volt-ink); border-color: var(--volt); }
+button.small { font-size: 13px; padding: 5px 10px; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+:is(button, select, a):focus-visible { outline: 2px solid var(--volt); outline-offset: 2px; }
+.lbl { font: 600 11.5px/1 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.hint { color: var(--muted); font-size: 13px; margin: 0; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.pad { padding: 16px; display: grid; gap: 12px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+header { display: grid; gap: 6px; }
+h1 { font: 800 clamp(32px, 5.6vw, 54px)/1 var(--display); margin: 0; letter-spacing: -0.02em; display: flex; align-items: center; gap: 12px; }
+h1 svg { width: .9em; height: .9em; flex: none; }
+.tag { color: var(--muted); max-width: 70ch; margin: 0; font-size: 16px; }
+
+.top { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 900px) { .top { grid-template-columns: 1fr; } }
+dl.spec { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; margin: 0; font-size: 14px; }
+dl.spec dt { color: var(--muted); }
+dl.spec dd { margin: 0; font: 500 13px/1.45 var(--mono); overflow-wrap: anywhere; }
+.f { display: grid; gap: 4px; min-width: 0; }
+.f label, .f > span { font-size: 13px; color: var(--muted); }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; font-size: 13.5px; padding: 8px 6px; background: var(--card2); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--card); }
+.seg button:disabled { opacity: .4; }
+.status { font: 12px/1.4 var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+.bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--volt); transition: width .2s; }
+
+/* Gauges */
+.gauges { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 640px) { .gauges { grid-template-columns: 1fr; } }
+.gauge { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 10px; background: var(--card2); position: relative; overflow: hidden; }
+.gauge::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--accent); }
+.gauge.idle { opacity: .55; }
+.gauge h3 { margin: 0; font: 800 15px/1 var(--display); letter-spacing: .04em; text-transform: uppercase; color: var(--accent); display: flex; justify-content: space-between; gap: 8px; }
+.gauge h3 small { font: 500 11.5px var(--mono); color: var(--muted); text-transform: none; letter-spacing: 0; }
+.speed { display: flex; align-items: baseline; gap: 8px; }
+.speed b { font: 800 clamp(40px, 6vw, 60px)/1 var(--display); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.speed span { color: var(--muted); font-size: 14px; }
+.meter { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
+.meter i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .4s; }
+.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; font-size: 13px; }
+.facts div { display: grid; }
+.facts b { font: 600 14px var(--mono); }
+.facts span { color: var(--muted); font-size: 12px; }
+.checks { display: grid; gap: 4px; font-size: 13.5px; }
+.ck { display: flex; gap: 6px; align-items: baseline; }
+.ck.ok { color: var(--ok); } .ck.bad { color: var(--bad); } .ck.wait { color: var(--muted); }
+.ck small { color: var(--muted); }
+.gstat { font: 12px/1.4 var(--mono); color: var(--muted); min-height: 1.4em; }
+
+/* Output */
+.outs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 760px) { .outs { grid-template-columns: 1fr; } }
+.out { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--card2); display: grid; gap: 6px; min-width: 0; }
+.out p { margin: 0; font-size: 14.5px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.out mark { background: var(--diff); color: inherit; border-radius: 2px; padding: 0 1px; }
+.out .lbl { color: var(--accent); }
+.share { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+pre.card-text { margin: 0; font: 12.5px/1.5 var(--mono); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font: 600 11px var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+td.num, th.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+td.wrapc { white-space: normal; min-width: 190px; }
+.tablewrap { overflow-x: auto; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--accent); }
+details summary { cursor: pointer; font-weight: 600; }
+details li { font-size: 14px; color: var(--muted); }
+details ul { padding-left: 18px; margin: 8px 0 0; display: grid; gap: 6px; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 6px; font-weight: 600; z-index: 10; max-width: calc(100vw - 32px); }
+@media (prefers-reduced-motion: reduce) { .bar > i, .meter i { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15a9 9 0 0 1 18 0" fill="none" stroke="var(--line)" stroke-width="3" stroke-linecap="round"/><path d="M3 15a9 9 0 0 1 14.5-7.1" fill="none" stroke="var(--volt)" stroke-width="3" stroke-linecap="round"/><path d="M12 15l5-6" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="15" r="2" fill="var(--ink)"/></svg>How fast is your laptop?</h1>
+    <p class="tag">Run the same small language model, with the same prompt, on your graphics card and on your CPU. See how fast each one writes, and whether they write the same words as the reference machine. Everything runs in this tab.</p>
+  </header>
+
+  <div class="top">
+    <section class="card pad" aria-label="Your machine">
+      <span class="lbl">Your machine</span>
+      <dl class="spec" id="spec"><dt>Checking…</dt><dd></dd></dl>
+      <p class="hint" id="specNote"></p>
+    </section>
+
+    <section class="card pad" aria-label="The test">
+      <div class="row" style="justify-content:space-between"><span class="lbl">The test</span><span class="hint" id="testDesc"></span></div>
+      <div class="row" style="align-items:end; gap:14px">
+        <div class="f" style="flex:1; min-width:220px"><label for="model">Model</label>
+          <select id="model">
+            <option value="smol">SmolLM2 135M · ~180 MB</option>
+            <option value="qwen">Qwen2.5 0.5B · ~790 MB</option>
+          </select>
+        </div>
+        <div class="f" style="flex:1; min-width:200px"><label for="file">Model file</label>
+          <select id="file">
+            <option value="same">Same file on both (q4)</option>
+            <option value="usual">GPU uses its faster file (q4f16)</option>
+          </select>
+        </div>
+        <div class="f" style="flex:1; min-width:240px"><span>Run on</span>
+          <div class="seg" role="group" aria-label="Run on">
+            <button type="button" data-run="both" aria-pressed="true">GPU and CPU</button>
+            <button type="button" data-run="gpu" aria-pressed="false">GPU only</button>
+            <button type="button" data-run="cpu" aria-pressed="false">CPU only</button>
+          </div>
+        </div>
+        <button type="button" class="primary" id="go">Run the benchmark</button>
+      </div>
+      <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+      <div class="status" id="status">Nothing downloaded yet. The model downloads once (shared with the other apps on this site), then each backend loads it, warms up, and writes 128 tokens twice.</div>
+      <div class="gauges">
+        <div class="gauge idle" id="g-gpu" style="--accent: var(--gpu)">
+          <h3>GPU <small id="gpuDev">WebGPU</small></h3>
+          <div class="speed"><b data-k="tps">–</b><span>tokens / second</span></div>
+          <div class="meter"><i data-k="meter"></i></div>
+          <div class="facts">
+            <div><b data-k="ttft">–</b><span>first token</span></div>
+            <div><b data-k="load">–</b><span>load and warm-up</span></div>
+          </div>
+          <div class="checks"><div class="ck wait" data-k="ref">· Same words as the reference?</div><div class="ck wait" data-k="rep">· Same words twice in a row?</div></div>
+          <div class="gstat" data-k="stat"></div>
+        </div>
+        <div class="gauge idle" id="g-cpu" style="--accent: var(--cpu)">
+          <h3>CPU <small id="cpuDev">WebAssembly</small></h3>
+          <div class="speed"><b data-k="tps">–</b><span>tokens / second</span></div>
+          <div class="meter"><i data-k="meter"></i></div>
+          <div class="facts">
+            <div><b data-k="ttft">–</b><span>first token</span></div>
+            <div><b data-k="load">–</b><span>load and warm-up</span></div>
+          </div>
+          <div class="checks"><div class="ck wait" data-k="ref">· Same words as the reference?</div><div class="ck wait" data-k="rep">· Same words twice in a row?</div></div>
+          <div class="gstat" data-k="stat"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="card pad" aria-label="What it wrote">
+    <div class="row" style="justify-content:space-between"><span class="lbl">What it wrote</span><span class="hint">Highlighted from the first word that differs from the reference</span></div>
+    <div class="out" style="--accent: var(--muted)"><span class="lbl">The prompt</span><p id="promptText"></p></div>
+    <div class="outs">
+      <div class="out" style="--accent: var(--gpu)"><span class="lbl">GPU</span><p id="o-gpu" class="hint">Not run yet.</p></div>
+      <div class="out" style="--accent: var(--cpu)"><span class="lbl">CPU</span><p id="o-cpu" class="hint">Not run yet.</p></div>
+    </div>
+    <details><summary class="hint" style="font-weight:600">The reference answer (MacBook Pro M3 Pro, GPU, q4)</summary><div class="out" style="--accent: var(--muted); margin-top:8px"><p id="o-ref" class="hint">Shown after the model's tokenizer loads.</p></div></details>
+  </section>
+
+  <section class="card pad" aria-label="Share" id="shareCard" hidden>
+    <span class="lbl">Share your result</span>
+    <pre class="card-text" id="shareText"></pre>
+    <div class="share"><button type="button" class="primary" id="copy">Copy result</button><span class="hint">Post it as a reply. Speed varies a lot between machines; whether the words match is the interesting part.</span></div>
+  </section>
+
+  <section class="card pad" aria-label="Results">
+    <div class="row" style="justify-content:space-between"><span class="lbl">Results</span><button type="button" class="small" id="clear">Clear my runs</button></div>
+    <div class="tablewrap"><table><thead><tr><th>Machine</th><th>Model</th><th>Backend</th><th class="num">Tokens/s</th><th class="num">First token</th><th>Matches reference</th><th>Same twice</th></tr></thead><tbody id="results"></tbody></table></div>
+    <p class="hint">The reference rows were measured on a MacBook Pro (M3 Pro) in Chrome. Your runs are saved in this browser only.</p>
+  </section>
+
+  <section class="card pad">
+    <details>
+      <summary>How it works</summary>
+      <ul>
+        <li><b>Same model, same file, same prompt.</b> Both backends load the same 4-bit (q4) model file through Transformers.js, so any difference in the words comes from the hardware and the maths library, not the model.</li>
+        <li><b>GPU:</b> WebGPU. <b>CPU:</b> WebAssembly, multi-threaded only when the page is cross-origin isolated (GitHub Pages and a plain local server aren't, so it runs on one thread).</li>
+        <li><b>The run:</b> each backend loads the model and writes a few warm-up tokens (the GPU compiles its shaders here), then writes exactly 128 tokens, twice, always picking the single most likely next token. Speed is tokens per second after the first token; first token is how long until the first word appears.</li>
+        <li><b>Same words as the reference?</b> The tokens are compared one by one with what the reference machine's GPU wrote. When they differ, the text is highlighted from the first different word.</li>
+        <li><b>Why would they differ?</b> Graphics cards and CPUs add up numbers in different orders and with different precision. When two candidate words are almost tied, a tiny rounding difference can tip the choice, and every word after that follows a different path.</li>
+        <li><b>Same words twice?</b> Greedy decoding should be repeatable on one machine. An older version of the library wasn't on WebGPU, which is why this is checked.</li>
+        <li>Everything runs in this tab. Nothing leaves your computer, including your results, unless you copy them.</li>
+      </ul>
+    </details>
+  </section>
+</div>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2400); }
+function setStatus(msg, pct) { $("status").textContent = msg; if (pct != null) $("bar").style.width = pct + "%"; }
+
+// ================= The test =================
+const N = 128;
+const PROMPT = "Write a short story about an old laptop that dreams of running a language model. Use simple words.";
+const MODELS = {
+  smol: { id: "HuggingFaceTB/SmolLM2-135M-Instruct", name: "SmolLM2 135M" },
+  qwen: { id: "onnx-community/Qwen2.5-0.5B-Instruct", name: "Qwen2.5 0.5B" },
+};
+// What the reference machine's GPU wrote with the q4 file (token ids), and its measured rows for the results table.
+// Measured in Chrome on a MacBook Pro (M3 Pro): the CPU wrote exactly the same 128 tokens for both models; the GPU's
+// q4f16 file matched for SmolLM2 but sent Qwen2.5 into a loop from the first token.
+const REF = {
+  smol: [504,1573,17066,28,253,21991,429,253,411,19454,5741,28,624,5078,253,21651,288,260,1149,282,260,1205,1945,30,657,436,253,216,33,41,41,32,99,28,260,905,436,253,896,1379,28,260,905,436,253,905,282,10074,30,378,5078,436,253,216,33,41,41,32,99,28,260,905,436,253,905,282,10074,30,378,5078,436,253,216,33,41,41,32,99,28,260,905,436,253,905,282,10074,30,198,198,504,5078,436,253,216,33,41,41,32,99,28,260,905,436,253,905,282,10074,30,657,436,253,216,33,41,41,32,99,28,260,905,436,253,905,282,10074,30,657,436],
+  qwen: [12522,5193,264,882,11,1052,572,264,1602,2310,20638,6941,330,785,10621,56125,1189,1084,1030,1012,1483,369,1657,1635,323,1030,40065,1045,18923,13,3776,1899,11,1393,31321,279,7602,11,432,6635,311,7904,705,264,501,17943,382,2121,576,10621,56125,594,6414,8930,11,432,5485,264,1879,2480,315,1251,7404,323,31581,13,1084,15043,429,419,572,537,1101,264,7904,11,714,264,8729,13,2055,11,432,3855,10822,1181,1828,4128,11,892,432,2598,330,785,1532,11434,2217,2354,1817,3409,432,6139,11,432,9498,803,323,803,911,279,1879,2163,432,13,1084,1496,3855,4378,7343,323,6825,5766,304,1181,1828,1290,13,31762],
+};
+const REF_ROWS = [{"machine": "MacBook Pro (M3 Pro)", "model": "smol", "which": "gpu", "dtype": "q4", "tps": 167.7, "ttft": 29, "matchRef": true, "diffAt": null, "repeat": true}, {"machine": "MacBook Pro (M3 Pro)", "model": "smol", "which": "gpu", "dtype": "q4f16", "tps": 195.3, "ttft": 26, "matchRef": true, "diffAt": null, "repeat": true}, {"machine": "MacBook Pro (M3 Pro)", "model": "smol", "which": "cpu", "dtype": "q4", "tps": 7.8, "ttft": 433, "matchRef": true, "diffAt": null, "repeat": true}, {"machine": "MacBook Pro (M3 Pro)", "model": "qwen", "which": "gpu", "dtype": "q4", "tps": 54.9, "ttft": 72, "matchRef": true, "diffAt": null, "repeat": true}, {"machine": "MacBook Pro (M3 Pro)", "model": "qwen", "which": "gpu", "dtype": "q4f16", "tps": 58.7, "ttft": 55, "matchRef": false, "diffAt": 1, "repeat": true}, {"machine": "MacBook Pro (M3 Pro)", "model": "qwen", "which": "cpu", "dtype": "q4", "tps": 2.2, "ttft": 1405, "matchRef": true, "diffAt": null, "repeat": true}];
+
+// ================= Your machine =================
+let gpuInfo = null, hasGPU = false;
+async function describeMachine() {
+  const rows = [];
+  const ua = navigator.userAgentData?.brands?.filter(b => !/not.?a.?brand/i.test(b.brand)).map(b => `${b.brand} ${b.version}`).join(", ") || navigator.userAgent.match(/(Chrome|Firefox|Safari|Edg)\/[\d.]+/)?.[0] || "unknown";
+  rows.push(["Browser", ua]);
+  rows.push(["Platform", navigator.userAgentData?.platform || navigator.platform || "unknown"]);
+  try {
+    const a = navigator.gpu && await navigator.gpu.requestAdapter();
+    if (a) { hasGPU = true; const i = a.info || {}; gpuInfo = [i.vendor, i.architecture, i.description || i.device].filter(Boolean).join(" · ") || "available"; }
+  } catch {}
+  rows.push(["Graphics", hasGPU ? `WebGPU · ${gpuInfo}` : "No WebGPU in this browser"]);
+  rows.push(["CPU threads", navigator.hardwareConcurrency ? String(navigator.hardwareConcurrency) : "unknown"]);
+  if (navigator.deviceMemory) rows.push(["Memory", `at least ${navigator.deviceMemory} GB (the browser rounds this)`]);
+  rows.push(["CPU backend", crossOriginIsolated ? "WebAssembly, multi-threaded" : "WebAssembly, single-threaded (this page isn't cross-origin isolated)"]);
+  $("spec").innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");
+  $("gpuDev").textContent = hasGPU ? (gpuInfo.split(" · ").slice(0, 2).join(" · ") || "WebGPU") : "not available";
+  $("cpuDev").textContent = crossOriginIsolated ? "WebAssembly · threads" : "WebAssembly · 1 thread";
+  $("specNote").textContent = hasGPU ? "" : "Without WebGPU, only the CPU test can run. Try a recent Chrome or Edge.";
+  if (!hasGPU) { document.querySelector('[data-run="both"]').disabled = true; document.querySelector('[data-run="gpu"]').disabled = true; prefs.run = "cpu"; setRun(); }
+}
+function machineName() {
+  const plat = navigator.userAgentData?.platform || navigator.platform || "";
+  return [plat, hasGPU ? (gpuInfo || "").split(" · ").slice(0, 2).join(" ") : "no WebGPU"].filter(Boolean).join(" · ") || "This laptop";
+}
+
+// ================= Prefs and history =================
+const KEY = "laptop-bench-v1";
+let prefs = { model: "smol", run: "both", file: "same", history: [] };
+try { prefs = Object.assign(prefs, JSON.parse(localStorage.getItem(KEY)) || {}); } catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch {} };
+if (!MODELS[prefs.model]) prefs.model = "smol";
+$("model").value = prefs.model;
+$("model").onchange = e => { prefs.model = e.target.value; save(); describeTest(); };
+$("file").value = prefs.file === "usual" ? "usual" : "same";
+$("file").onchange = e => { prefs.file = e.target.value; save(); describeTest(); };
+const dtypeFor = which => which === "gpu" && prefs.file === "usual" ? "q4f16" : "q4";
+document.querySelectorAll("[data-run]").forEach(b => b.onclick = () => { prefs.run = b.dataset.run; save(); setRun(); });
+function setRun() { document.querySelectorAll("[data-run]").forEach(b => b.setAttribute("aria-pressed", b.dataset.run === prefs.run)); }
+function describeTest() { $("testDesc").textContent = `${MODELS[prefs.model].name} · ${prefs.file === "usual" ? "GPU q4f16, CPU q4" : "q4 on both"} · ${N} tokens, greedy`; }
+setRun(); describeTest();
+$("promptText").textContent = PROMPT;
+
+// ================= Running one backend =================
+let T = null, tok = null, tokFor = null;
+const TJS = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2";
+const isNetErr = e => /network|fetch|ERR_|load failed|connection|timed? ?out/i.test(String(e?.message || e));
+async function withRetry(fn, label) {
+  for (let i = 0; ; i++) {
+    try { return await fn(); }
+    catch (e) { if (!isNetErr(e) || i >= 3) throw e; setStatus(`${label}: connection dropped, retrying (${i + 1}/3)…`, null); await new Promise(r => setTimeout(r, 1500 * (i + 1))); }
+  }
+}
+function tracker(label) {
+  const files = {};
+  return e => {
+    if (e.status === "progress" && e.total) {
+      files[e.file] = [e.loaded, e.total];
+      const [l, t] = Object.values(files).reduce((a, [x, y]) => [a[0] + x, a[1] + y], [0, 0]);
+      setStatus(`${label}: ${e.file} · ${(l / 1e6).toFixed(0)} / ${(t / 1e6).toFixed(0)} MB`, Math.round(100 * l / t));
+    }
+  };
+}
+// Generate exactly N tokens greedily, timing the first token and the rest.
+async function timedGenerate(model, inputs, n) {
+  const times = [];
+  const streamer = new T.TextStreamer(tok, { skip_prompt: true, token_callback_function: () => times.push(performance.now()) });
+  const t0 = performance.now();
+  const seq = await model.generate({ ...inputs, max_new_tokens: n, min_new_tokens: n, do_sample: false, streamer });
+  const t1 = performance.now();
+  const ids = Array.from(seq.data, Number).slice(inputs.input_ids.dims.at(-1));
+  const first = times[0] ?? t1;
+  return { ids, ttft: first - t0, tps: ids.length > 1 ? (ids.length - 1) / ((t1 - first) / 1000) : 0, total: t1 - t0 };
+}
+async function runBackend(which) {
+  const g = $("g-" + which), set = (k, v) => { g.querySelector(`[data-k="${k}"]`).textContent = v; };
+  const ck = (k, cls, html) => { const el = g.querySelector(`[data-k="${k}"]`); el.className = "ck " + cls; el.innerHTML = html; };
+  g.classList.remove("idle");
+  const m = MODELS[prefs.model], device = which === "gpu" ? "webgpu" : "wasm";
+  set("stat", "loading…");
+  const tl = performance.now();
+  if (tokFor !== m.id) { tok = await withRetry(() => T.AutoTokenizer.from_pretrained(m.id), "Tokenizer"); tokFor = m.id; }
+  if (REF[prefs.model]) { $("o-ref").classList.remove("hint"); $("o-ref").textContent = tok.decode(REF[prefs.model], { skip_special_tokens: true }); }
+  const dtype = dtypeFor(which);
+  g.querySelector("h3 small").textContent = `${which === "gpu" ? (hasGPU ? (gpuInfo || "WebGPU").split(" · ").slice(0, 2).join(" · ") : "WebGPU") : (crossOriginIsolated ? "WebAssembly · threads" : "WebAssembly · 1 thread")} · ${dtype}`;
+  const model = await withRetry(() => T.AutoModelForCausalLM.from_pretrained(m.id, { device, dtype, progress_callback: tracker(`${m.name} for the ${which.toUpperCase()}`) }), m.name);
+  const inputs = tok.apply_chat_template([{ role: "user", content: PROMPT }], { add_generation_prompt: true, return_dict: true });
+  set("stat", "warming up…"); setStatus(`Warming up the ${which.toUpperCase()}…`, null);
+  await model.generate({ ...inputs, max_new_tokens: 8, do_sample: false });
+  const load = performance.now() - tl;
+  set("load", fmtMs(load));
+  set("stat", `writing ${N} tokens (run 1 of 2)…`); setStatus(`Timing the ${which.toUpperCase()}: run 1 of 2…`, null);
+  const a = await timedGenerate(model, inputs, N);
+  showRun(which, a);
+  set("stat", `writing ${N} tokens (run 2 of 2)…`); setStatus(`Timing the ${which.toUpperCase()}: run 2 of 2…`, null);
+  const b = await timedGenerate(model, inputs, N);
+  const best = b.tps > a.tps ? b : a;
+  showRun(which, best);
+  const same = a.ids.length === b.ids.length && a.ids.every((x, i) => x === b.ids[i]);
+  ck("rep", same ? "ok" : "bad", same ? "✓ Same words twice in a row" : `✗ The two runs differed <small>from token ${firstDiff(a.ids, b.ids) + 1}</small>`);
+  const ref = REF[prefs.model], d = ref ? firstDiff(a.ids, ref) : -2;
+  if (!ref) ck("ref", "wait", "· No reference answer for this model yet");
+  else if (d === -1) ck("ref", "ok", "✓ Same words as the reference");
+  else ck("ref", "bad", `✗ Different words from the reference <small>from token ${d + 1} of ${N}</small>`);
+  set("stat", `${(best.total / 1000).toFixed(1)} s for ${N} tokens`);
+  $("o-" + which).classList.remove("hint");
+  $("o-" + which).innerHTML = highlightFrom(a.ids, ref);
+  try { await model.dispose(); } catch {}
+  return { which, dtype, tps: best.tps, ttft: best.ttft, load, matchRef: ref ? d === -1 : null, diffAt: d >= 0 ? d + 1 : null, repeat: same, ids: a.ids };
+}
+const fmtMs = ms => ms >= 10000 ? `${(ms / 1000).toFixed(0)} s` : ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms)} ms`;
+function showRun(which, r) {
+  const g = $("g-" + which);
+  g.querySelector('[data-k="tps"]').textContent = r.tps >= 100 ? r.tps.toFixed(0) : r.tps.toFixed(1);
+  g.querySelector('[data-k="ttft"]').textContent = fmtMs(r.ttft);
+  g.querySelector('[data-k="meter"]').style.width = Math.min(100, 100 * Math.log10(1 + r.tps) / Math.log10(1 + 300)) + "%";
+}
+const firstDiff = (a, b) => { const n = Math.max(a.length, b.length); for (let i = 0; i < n; i++) if (a[i] !== b[i]) return i; return -1; };
+// The text, with everything from the first token that differs from the reference highlighted.
+function highlightFrom(ids, ref) {
+  const d = ref ? firstDiff(ids, ref) : -1;
+  if (d < 0) return esc(tok.decode(ids, { skip_special_tokens: true }));
+  const head = d > 0 ? tok.decode(ids.slice(0, d), { skip_special_tokens: true }) : "", all = tok.decode(ids, { skip_special_tokens: true });
+  return all.startsWith(head) ? esc(head) + `<mark>${esc(all.slice(head.length))}</mark>` : `<mark>${esc(all)}</mark>`;
+}
+
+// ================= The benchmark =================
+let busy = false;
+$("go").onclick = async () => {
+  if (busy) return;
+  busy = true; $("go").disabled = true; $("model").disabled = true; $("file").disabled = true;
+  const order = prefs.run === "both" ? ["gpu", "cpu"] : [prefs.run];
+  for (const w of ["gpu", "cpu"]) {
+    const g = $("g-" + w); g.classList.toggle("idle", !order.includes(w));
+    g.querySelectorAll('[data-k="tps"], [data-k="ttft"], [data-k="load"]').forEach(e => e.textContent = "–");
+    g.querySelector('[data-k="meter"]').style.width = "0";
+    g.querySelector('[data-k="stat"]').textContent = order.includes(w) ? "waiting…" : "";
+    g.querySelector('[data-k="ref"]').className = "ck wait"; g.querySelector('[data-k="ref"]').textContent = "· Same words as the reference?";
+    g.querySelector('[data-k="rep"]').className = "ck wait"; g.querySelector('[data-k="rep"]').textContent = "· Same words twice in a row?";
+    $("o-" + w).className = "hint"; $("o-" + w).textContent = order.includes(w) ? "Running…" : "Not run this time.";
+  }
+  const results = [];
+  try {
+    T = T || await import(TJS);
+    for (const w of order) results.push(await runBackend(w));
+    setStatus(`Done · ${MODELS[prefs.model].name}.`, 100);
+    for (const r of results) prefs.history.unshift({ machine: machineName(), model: prefs.model, which: r.which, dtype: r.dtype, tps: r.tps, ttft: r.ttft, matchRef: r.matchRef, diffAt: r.diffAt, repeat: r.repeat, at: Date.now() });
+    prefs.history = prefs.history.slice(0, 40); save(); renderResults(); share(results);
+  } catch (e) {
+    console.error(e); setStatus(`Stopped: ${String(e?.message || e).slice(0, 200)}`, 0);
+    toast("The benchmark stopped. See the status line.");
+  }
+  busy = false; $("go").disabled = false; $("model").disabled = false; $("file").disabled = false;
+  window.__lb.last = results;
+};
+function share(results) {
+  const m = MODELS[prefs.model], lines = [`⏱️ How fast is my laptop? ${m.name}, ${N} tokens`, machineName()];
+  for (const r of results) lines.push(`${r.which === "gpu" ? "GPU (WebGPU)" : "CPU (WebAssembly)"}, ${r.dtype}: ${r.tps >= 100 ? r.tps.toFixed(0) : r.tps.toFixed(1)} tokens/s · first token ${fmtMs(r.ttft)} · ${r.matchRef === null ? "no reference" : r.matchRef ? "same words as the reference ✓" : `different words from token ${r.diffAt} ✗`}`);
+  if (results.length === 2) { const d = firstDiff(results[0].ids, results[1].ids); lines.push(d === -1 ? "GPU and CPU wrote the same words." : `GPU and CPU wrote different words from token ${d + 1}.`); }
+  $("shareText").textContent = lines.join("\n"); $("shareCard").hidden = false;
+}
+$("copy").onclick = async () => { try { await navigator.clipboard.writeText($("shareText").textContent); toast("Copied. Paste it as a reply."); } catch { toast("Couldn't copy."); } };
+
+function renderResults() {
+  const rows = [...REF_ROWS.map(r => ({ ...r, ref: true })), ...prefs.history];
+  const yn = (v, at) => v === null || v === undefined ? "–" : v ? "✓ yes" : at ? `✗ from token ${at}` : "✗ no";
+  $("results").innerHTML = rows.length ? rows.map(r => `<tr><td class="wrapc">${r.ref ? "<b>Reference</b> · " : ""}${esc(r.machine)}</td><td>${esc(MODELS[r.model]?.name || r.model)}</td>
+    <td><span class="dot" style="--accent: var(--${r.which})"></span>${r.which === "gpu" ? "GPU" : "CPU"} · ${r.dtype || "q4"}</td><td class="num">${r.tps >= 100 ? r.tps.toFixed(0) : r.tps.toFixed(1)}</td><td class="num">${fmtMs(r.ttft)}</td>
+    <td>${yn(r.matchRef, r.diffAt)}</td><td>${yn(r.repeat)}</td></tr>`).join("") : `<tr><td colspan="7" class="hint">No runs yet.</td></tr>`;
+}
+$("clear").onclick = function () {
+  if (!this.dataset.armed) { this.dataset.armed = 1; this.textContent = "Click again to clear"; setTimeout(() => { this.textContent = "Clear my runs"; delete this.dataset.armed; }, 3000); return; }
+  prefs.history = []; save(); renderResults(); this.textContent = "Clear my runs"; delete this.dataset.armed;
+};
+
+renderResults();
+await describeMachine();
+window.__lb = { REF, get tok() { return tok; }, last: null }; // for tests
+</script>
+</body>
+</html>
