@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "run_id": "492cfe2f92204f549f19cdc01fcf9062",
+  "binding": "0633323073652a0efcc66800cade82078fbe91d6e854cd5938bf0f1ec3159923",
+  "decisions": {
+    "page-by-voice/ask": "accepted",
+    "page-by-voice/end": "accepted",
+    "page-by-voice/gallery": "accepted",
+    "page-by-voice/load": "accepted",
+    "page-by-voice/open": "accepted",
+    "page-by-voice/opn": "accepted",
+    "page-by-voice/opn2": "accepted",
+    "page-by-voice/run1": "accepted",
+    "page-by-voice/run2": "accepted",
+    "video": "accepted"
+  },
+  "recorded_by": "reshoot accept",
+  "recorded_at": "2026-12-01T14:31:56+00:00"
+}

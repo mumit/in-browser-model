@@ -1,0 +1,40 @@
+1
+00:00:02,829 --> 00:00:04,948
+A gallery of in-browser AI apps
+
+2
+00:00:04,948 --> 00:00:08,334
+A web page that turns its own buttons and fields into tools
+
+3
+00:00:08,334 --> 00:00:08,334
+A web page that turns its own buttons and fields into tools
+
+4
+00:00:08,334 --> 00:00:17,016
+Load a 1.5B model into the tab
+
+5
+00:00:17,016 --> 00:00:17,018
+Load a 1.5B model into the tab
+
+6
+00:00:17,018 --> 00:00:31,017
+First try typed “Ontario” into search. The page refused it.
+
+7
+00:00:31,017 --> 00:00:33,606
+The retry: two checked calls. Each waits for you to click Run.
+
+8
+00:00:33,606 --> 00:00:37,032
+Ontario, high priority. The page had the last word.
+
+9
+00:00:37,032 --> 00:00:43,355
+“Open the first one” becomes open_ticket(row: 1)
+
+10
+00:00:43,355 --> 00:00:46,978
+“Open the first one” becomes open_ticket(row: 1)
+

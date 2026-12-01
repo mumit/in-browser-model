@@ -1,0 +1,130 @@
+schema_version = 1
+id = "page-by-voice"
+url = "http://127.0.0.1:8777/"
+size = "1280x720@2"
+timeout = 1200
+
+[caption]
+position = "bottom"
+margin = 0.03
+
+[[beat]]
+id = "gallery"
+purpose = "Start on the app gallery"
+caption = "A gallery of in-browser AI apps"
+hold = 2
+[[beat.expect]]
+type = "text"
+target = {css = "h1"}
+contains = "In-Browser Model Lab"
+
+[[beat]]
+id = "open"
+purpose = "Open Page by Voice: a made-up support dashboard whose controls become tools"
+caption = "A web page that turns its own buttons and fields into tools"
+hold = 2.4
+[[beat.action]]
+type = "click"
+target = {css = "a.open[href='page-by-voice/page-by-voice.html']"}
+[[beat.expect]]
+type = "text"
+target = {css = "#toolnames"}
+contains = "open_ticket"
+
+[[beat]]
+id = "load"
+purpose = "Load Qwen2.5-Coder 1.5B in the tab"
+caption = "Load a 1.5B model into the tab"
+hold = 0.6
+[[beat.action]]
+type = "click"
+target = {css = "#load"}
+[[beat.expect]]
+type = "text"
+target = {css = "#status"}
+contains = "Ready"
+timeout = 900000
+
+[[beat]]
+id = "ask"
+purpose = "Ask for two filters; the first try typed them into search and the page refused"
+caption = "First try typed “Ontario” into search. The page refused it."
+hold = 3.6
+[[beat.action]]
+type = "type"
+target = {css = "#q"}
+text = "Show high priority tickets from Ontario"
+[[beat.action]]
+type = "click"
+target = {css = "#askBtn"}
+[[beat.action]]
+type = "scroll"
+dy = 260
+[[beat.expect]]
+type = "visible"
+target = {css = "#log .turn .call button.primary"}
+timeout = 120000
+[[beat.expect]]
+type = "text"
+target = {css = "#log .turn .retry"}
+contains = "is an option of set_province"
+
+[[beat]]
+id = "run1"
+purpose = "The retry: set_province, checked against the page, run by the viewer"
+caption = "The retry: two checked calls. Each waits for you to click Run."
+hold = 1.6
+[[beat.action]]
+type = "click"
+target = {css = "#log .turn .call button.primary"}
+[[beat.expect]]
+type = "value"
+target = {css = "#f-prov"}
+value = "Ontario"
+
+[[beat]]
+id = "run2"
+purpose = "Run set_priority: the dashboard shows Ontario, High"
+caption = "Ontario, high priority. The page had the last word."
+hold = 2.6
+[[beat.action]]
+type = "click"
+target = {css = "#log .turn .call button.primary"}
+[[beat.expect]]
+type = "value"
+target = {css = "#f-prio"}
+value = "High"
+
+[[beat]]
+id = "opn"
+purpose = "Open the first one: open_ticket(row 1), run, the ticket opens"
+caption = "“Open the first one” becomes open_ticket(row: 1)"
+hold = 0.8
+[[beat.action]]
+type = "type"
+target = {css = "#q"}
+text = "Open the first one"
+clear = true
+[[beat.action]]
+type = "click"
+target = {css = "#askBtn"}
+[[beat.expect]]
+type = "visible"
+target = {css = "#log .turn:first-child .call button.primary"}
+timeout = 120000
+
+[[beat]]
+id = "opn2"
+purpose = "Run it: the first ticket opens"
+caption = "“Open the first one” becomes open_ticket(row: 1)"
+hold = 2.6
+[[beat.action]]
+type = "click"
+target = {css = "#log .turn:first-child .call button.primary"}
+[[beat.expect]]
+type = "visible"
+target = {css = "#detail"}
+
+[[beat]]
+id = "end"
+hold = 0.5

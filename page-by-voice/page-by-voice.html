@@ -60,6 +60,8 @@ h1 svg { width: .8em; height: .8em; flex: none; }
 
 .layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: start; }
 @media (max-width: 1040px) { .layout { grid-template-columns: 1fr; } }
+/* Wide screens: the page stays in view while the log scrolls, so you can see each call and the control it changes. */
+@media (min-width: 1041px) { .browser { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; } }
 .side { display: grid; gap: 18px; min-width: 0; }
 
 /* ---------- The web page (inside a browser frame) ---------- */

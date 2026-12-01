@@ -1,0 +1,30 @@
+schema_version = 1
+output = "demo-final.mp4"
+
+[[part]]
+card = "Page by Voice: tell a web page what you want. A small AI picks the clicks, in your browser tab."
+duration = 2.8
+
+[[part]]
+take = 0
+start = 0
+through = "open"
+
+[[part]]
+take = 0
+start = "load"
+through = "load"
+speed = 40
+label = "Download sped up 40x"
+
+[[part]]
+take = 0
+start = "ask"
+end = "end"
+
+[[part]]
+card = "The page lists its own tools, checks every call, and shows it before it runs. Nothing leaves your computer."
+duration = 3
+
+[[export]]
+preset = "x"
