@@ -1,0 +1,634 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page by Voice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;800&family=Inter:wght@400;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: a web page inside a browser frame on the left (a support-ticket dashboard), and the assistant on the right: what you asked, the tool calls the model chose, the checks, and the tools the page offers. */
+:root {
+  --bg: #eef0f5;
+  --card: #ffffff;
+  --card2: #f6f7fb;
+  --ink: #151a2b;
+  --muted: #5c6378;
+  --line: #d9dce6;
+  --voice: #3b5bdb;
+  --voice-ink: #ffffff;
+  --ok: #1c7c4a;
+  --warn: #a8660a;
+  --bad: #c2362f;
+  --flash: #ffd43b;
+  --display: "Sora", "Inter", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1220; --card: #171b2c; --card2: #1d2235; --ink: #e6e9f3; --muted: #9aa1b6; --line: #2a3047;
+    --voice: #7b93ff; --voice-ink: #0b1030; --ok: #4fcf8a; --warn: #f0b45c; --bad: #ff7a70; --flash: #d4a400; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] { --bg: #0f1220; --card: #171b2c; --card2: #1d2235; --ink: #e6e9f3; --muted: #9aa1b6; --line: #2a3047; --voice: #7b93ff; --voice-ink: #0b1030; --ok: #4fcf8a; --warn: #f0b45c; --bad: #ff7a70; --flash: #d4a400; color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--body); padding: 22px max(16px, env(safe-area-inset-right, 0px)) 48px max(16px, env(safe-area-inset-left, 0px)); }
+.wrap { max-width: 1280px; margin: 0 auto; display: grid; gap: 18px; }
+.wrap > * { min-width: 0; }
+select, button, input { font: inherit; color: inherit; }
+select, input[type=text], input[type=search] { background: var(--card2); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; min-width: 0; max-width: 100%; }
+button { border: 1px solid var(--line); background: var(--card2); border-radius: 6px; padding: 7px 12px; cursor: pointer; font-weight: 600; }
+button.primary { background: var(--voice); color: var(--voice-ink); border-color: var(--voice); }
+button.small { font-size: 13px; padding: 4px 9px; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+:is(button, select, input, a, summary):focus-visible { outline: 2px solid var(--voice); outline-offset: 2px; }
+.lbl { font: 600 11.5px/1 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.hint { color: var(--muted); font-size: 13px; margin: 0; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.pad { padding: 16px; display: grid; gap: 12px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.spread { justify-content: space-between; }
+
+header.top { display: grid; gap: 6px; }
+h1 { font: 800 clamp(32px, 5.4vw, 52px)/1 var(--display); margin: 0; letter-spacing: -0.03em; display: flex; align-items: center; gap: 12px; }
+h1 svg { width: .8em; height: .8em; flex: none; }
+.tag { color: var(--muted); max-width: 74ch; margin: 0; font-size: 16px; }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 1040px) { .layout { grid-template-columns: 1fr; } }
+.side { display: grid; gap: 18px; min-width: 0; }
+
+/* ---------- The web page (inside a browser frame) ---------- */
+.browser { overflow: hidden; }
+.chrome { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--card2); }
+.chrome i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); display: inline-block; }
+.chrome .url { flex: 1; font: 12px var(--mono); color: var(--muted); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.site { --s-bg: #ffffff; --s-ink: #1d2433; --s-muted: #667085; --s-line: #e4e7ec; --s-soft: #f5f7fa; --s-brand: #0f766e;
+  background: var(--s-bg); color: var(--s-ink); padding: 14px; display: grid; gap: 12px; font-size: 14px; position: relative; }
+.site.s-dark { --s-bg: #121722; --s-ink: #e7eaf1; --s-muted: #98a2b3; --s-line: #273043; --s-soft: #1a2130; --s-brand: #2dd4bf; }
+.site.s-compact .t-row { padding-top: 3px; padding-bottom: 3px; }
+.site select, .site input[type=search] { background: var(--s-soft); border-color: var(--s-line); color: var(--s-ink); font-size: 13.5px; padding: 6px 8px; }
+.site button { background: var(--s-soft); border-color: var(--s-line); color: var(--s-ink); font-size: 13px; padding: 5px 10px; }
+.site .brand { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.site .brand b { font: 800 17px var(--display); color: var(--s-brand); }
+.site .brand span { color: var(--s-muted); font-size: 12.5px; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: end; }
+.filters label, .settings label { display: grid; gap: 3px; font-size: 12px; color: var(--s-muted); font-weight: 600; }
+.seg2 { display: inline-flex; border: 1px solid var(--s-line); border-radius: 6px; overflow: hidden; }
+.seg2 button { border: 0; border-radius: 0; }
+.seg2 button[aria-pressed="true"] { background: var(--s-brand); color: #fff; }
+.groupwrap { display: grid; gap: 3px; font-size: 12px; color: var(--s-muted); font-weight: 600; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px; background: var(--s-soft); border: 1px solid var(--s-line); border-radius: 8px; }
+.actions .chk { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; }
+.tickets { list-style: none; margin: 0; padding: 0; border: 1px solid var(--s-line); border-radius: 8px; overflow: hidden; }
+.t-row { display: grid; grid-template-columns: 28px 74px minmax(0, 1fr) 118px 74px 60px; gap: 8px; align-items: center; padding: 7px 10px; border-bottom: 1px solid var(--s-line); font-size: 13px; }
+.t-row:last-child { border-bottom: 0; }
+.t-row.head { font: 600 11px var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--s-muted); background: var(--s-soft); }
+.t-row .n { font: 600 12px var(--mono); color: var(--s-muted); }
+.t-row .id { font: 500 12px var(--mono); }
+.t-row .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.t-row .title small { display: block; color: var(--s-muted); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; }
+.pri { font: 600 11px var(--mono); padding: 2px 6px; border-radius: 4px; justify-self: start; }
+.pri.High { background: #fde2e1; color: #a8231c; } .pri.Medium { background: #fdf1d6; color: #8a5a00; } .pri.Low { background: #e3f1ea; color: #1c6b43; }
+.s-dark .pri.High { background: #4a1f1d; color: #ff9e98; } .s-dark .pri.Medium { background: #47361a; color: #f5c46b; } .s-dark .pri.Low { background: #1c3a2c; color: #7fd3a6; }
+@media (max-width: 600px) { .t-row { grid-template-columns: 22px minmax(0, 1fr) 60px 52px; } .t-row .id, .t-row .prov { display: none; } }
+.empty-list { padding: 18px; text-align: center; color: var(--s-muted); }
+.detail { border: 1px solid var(--s-brand); border-radius: 8px; padding: 10px 12px; display: grid; gap: 4px; background: var(--s-soft); }
+.detail b { font-size: 15px; }
+.settings { border-top: 1px dashed var(--s-line); padding-top: 10px; display: grid; gap: 8px; }
+.settings summary { cursor: pointer; font-weight: 600; color: var(--s-muted); font-size: 13px; }
+.settings .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px 12px; margin-top: 8px; }
+.settings .sw { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--s-ink); font-weight: 400; }
+.sitetoast { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); background: var(--s-ink); color: var(--s-bg); padding: 6px 12px; border-radius: 6px; font-size: 13px; font-weight: 600; z-index: 3; white-space: nowrap; max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; }
+.flash { outline: 3px solid var(--flash) !important; outline-offset: 2px; border-radius: 6px; transition: outline-color .6s; }
+
+/* ---------- Assistant ---------- */
+.ask form { display: flex; gap: 8px; flex-wrap: wrap; }
+.ask input[type=text] { flex: 1; min-width: 180px; font-size: 16px; padding: 10px 12px; background: var(--card); }
+.talk[aria-pressed="true"] { background: var(--bad); color: #fff; border-color: var(--bad); }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chips button { font: 500 12.5px/1.2 var(--body); padding: 5px 9px; border-radius: 999px; }
+.toggle { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.toggle input { accent-color: var(--voice); }
+.status { font: 12px/1.4 var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+.bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--voice); transition: width .2s; }
+#log { display: grid; gap: 12px; }
+.turn { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 8px; background: var(--card2); }
+.turn .you { font: 600 15px/1.35 var(--display); overflow-wrap: anywhere; }
+.turn .you::before { content: "“"; color: var(--voice); } .turn .you::after { content: "”"; color: var(--voice); }
+.turn .meta { font: 12px var(--mono); color: var(--muted); }
+.call { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--card); display: grid; gap: 6px; }
+.call code { font: 500 13.5px/1.4 var(--mono); overflow-wrap: anywhere; }
+.call code .fn { color: var(--voice); font-weight: 600; }
+.call .chk { font-size: 13px; display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+.call .chk.ok { color: var(--ok); } .call .chk.warn { color: var(--warn); } .call .chk.bad { color: var(--bad); }
+.call.ran { border-color: color-mix(in srgb, var(--ok) 50%, var(--line)); }
+.call.rejected { border-color: color-mix(in srgb, var(--bad) 50%, var(--line)); }
+.call.skipped { opacity: .6; }
+.say { margin: 0; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+.retry { font-size: 12.5px; color: var(--muted); border-left: 3px solid var(--warn); padding-left: 8px; }
+details.raw summary { font-size: 12.5px; color: var(--muted); cursor: pointer; }
+details.raw pre { margin: 6px 0 0; font: 12px/1.45 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted); max-height: 160px; overflow-y: auto; }
+.toolnames { display: flex; flex-wrap: wrap; gap: 5px; }
+.toolnames code { font: 500 12px var(--mono); padding: 3px 6px; border-radius: 4px; background: var(--card2); border: 1px solid var(--line); }
+.toolnames code.scope-actions { border-style: dashed; } .toolnames code.scope-settings { border-style: dotted; color: var(--muted); }
+pre.schema { margin: 0; font: 11.5px/1.45 var(--mono); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; max-height: 260px; overflow: auto; white-space: pre; }
+table.bench { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.bench th, table.bench td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.bench th { font: 600 11px var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+table.bench td.num { text-align: right; font: 600 13.5px var(--mono); font-variant-numeric: tabular-nums; }
+.tablewrap { overflow-x: auto; }
+details.how summary { cursor: pointer; font-weight: 600; }
+details.how li { font-size: 14px; color: var(--muted); }
+details.how ul { padding-left: 18px; margin: 8px 0 0; display: grid; gap: 6px; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 6px; font-weight: 600; z-index: 10; max-width: calc(100vw - 32px); }
+@media (prefers-reduced-motion: reduce) { .bar > i, .flash { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="15" rx="2.5" fill="none" stroke="var(--voice)" stroke-width="2"/><path d="M2 7h20" stroke="var(--voice)" stroke-width="2"/><rect x="8.5" y="10" width="7" height="11" rx="3.5" fill="var(--voice)"/></svg>Page by Voice</h1>
+    <p class="tag">The page lists its own buttons, fields and dropdowns as tools. Say or type what you want, and a small model running in this tab picks the tool calls. The page checks each call against its own controls and shows it to you before it runs.</p>
+  </header>
+
+  <div class="layout">
+    <!-- ================= The web page ================= -->
+    <section class="card browser" aria-label="The web page">
+      <div class="chrome"><span class="row" style="gap:6px" aria-hidden="true"><i></i><i></i><i></i></span><span class="url">support.northwind.example/tickets</span></div>
+      <div class="site" id="site">
+        <div class="brand"><b>Northwind Support</b><span id="count">Tickets</span></div>
+
+        <div class="filters" data-tool-scope="main" aria-label="Main controls">
+          <label>Search tickets<input type="search" id="f-search" placeholder="Words in the title" title="Finds tickets whose title or customer contains these words. For province, priority or status, use those controls instead."></label>
+          <label>Province<select id="f-prov"><option>All provinces</option><option>Alberta</option><option>British Columbia</option><option>Manitoba</option><option>Nova Scotia</option><option>Ontario</option><option>Quebec</option></select></label>
+          <label>Priority<select id="f-prio"><option>All priorities</option><option>High</option><option>Medium</option><option>Low</option></select></label>
+          <div class="groupwrap"><span>Status</span><div class="seg2" role="group" aria-label="Status" id="f-status" title="Which tickets to show by status. All includes closed tickets."><button type="button" aria-pressed="true">Open</button><button type="button" aria-pressed="false">Pending</button><button type="button" aria-pressed="false">Closed</button><button type="button" aria-pressed="false">All</button></div></div>
+          <label>Sort<select id="f-sort"><option>Newest first</option><option>Oldest first</option><option>Highest priority first</option><option>Customer A–Z</option></select></label>
+          <button type="button" id="f-reset">Reset filters</button>
+        </div>
+
+        <div class="actions" data-tool-scope="actions" aria-label="Actions">
+          <label class="chk"><input type="checkbox" id="a-all">Select all</label>
+          <button type="button" data-act="assign">Assign to me</button>
+          <button type="button" data-act="escalate">Escalate</button>
+          <button type="button" data-act="archive">Archive</button>
+          <button type="button" data-act="spam">Mark as spam</button>
+          <button type="button" data-act="merge">Merge</button>
+          <button type="button" data-act="export">Export CSV</button>
+          <label class="chk" style="display:inline-grid; gap:2px; font-size:12px">Opened<select id="a-range"><option>Any time</option><option>Last 7 days</option><option>Last 30 days</option><option>Last 90 days</option></select></label>
+        </div>
+
+        <div data-tool-scope="main">
+          <ol class="tickets" id="tickets" data-tool-rows="ticket" aria-label="Tickets"></ol>
+        </div>
+        <div class="detail" id="detail" hidden aria-live="polite"></div>
+
+        <details class="settings" data-tool-scope="settings" aria-label="Settings" id="settings">
+          <summary>Settings and help</summary>
+          <div class="grid">
+            <label class="sw"><input type="checkbox" role="switch" id="s-dark">Dark mode</label>
+            <label>Row density<select id="s-density"><option>Comfortable</option><option>Compact</option></select></label>
+            <label>Language<select><option>English</option><option>Français</option></select></label>
+            <label class="sw"><input type="checkbox" role="switch" checked>Email notifications</label>
+            <label class="sw"><input type="checkbox" role="switch">Desktop notifications</label>
+            <label>Rows per page<select id="s-size"><option>10</option><option>25</option><option>50</option></select></label>
+            <label>Time zone<select><option>Pacific</option><option>Mountain</option><option>Central</option><option selected>Eastern</option><option>Atlantic</option></select></label>
+            <label class="sw"><input type="checkbox" role="switch" checked>Keyboard shortcuts</label>
+            <label class="sw"><input type="checkbox" role="switch">Auto-refresh</label>
+            <label class="sw"><input type="checkbox" role="switch" id="s-mine">Only tickets assigned to me</label>
+            <button type="button" data-act="refresh">Refresh now</button>
+            <button type="button" data-act="help">Help</button>
+            <button type="button" data-act="feedback">Send feedback</button>
+            <button type="button" data-act="share">Copy link to this view</button>
+            <button type="button" data-act="print">Print</button>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ================= The assistant ================= -->
+    <div class="side">
+      <section class="card pad" aria-label="Model">
+        <div class="row spread"><span class="lbl">Model</span>
+          <select id="model" aria-label="Model">
+            <option value="onnx-community/Qwen2.5-Coder-1.5B-Instruct">Qwen2.5-Coder 1.5B · ~1.3 GB</option>
+            <option value="onnx-community/Qwen3-0.6B-ONNX">Qwen3 0.6B · ~570 MB, faster</option>
+          </select>
+        </div>
+        <div class="row"><button type="button" class="primary" id="load">Load model</button><span class="hint">Shared with Ask Your Data, so it may already be cached.</span></div>
+        <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+        <div class="status" id="status">No model loaded. The page works by hand; load a model to drive it by voice or text.</div>
+      </section>
+
+      <section class="card pad ask" aria-label="Ask">
+        <form id="form" autocomplete="off">
+          <input type="text" id="q" placeholder="e.g. show high priority tickets from Ontario" aria-label="What should the page do?" spellcheck="false">
+          <button type="submit" class="primary" id="askBtn">Do it</button>
+          <button type="button" id="talk" class="talk" aria-pressed="false" title="Loads Whisper (~80 MB) the first time">Hold to talk</button>
+        </form>
+        <div class="chips" id="chips"></div>
+        <label class="toggle"><input type="checkbox" id="confirm" checked><span>Ask before running each action</span></label>
+      </section>
+
+      <section aria-label="What the model did" aria-live="polite"><div id="log"><div class="card pad"><p class="hint">Each request shows up here: the tool calls the model chose, the page's check on each one, and whether it ran.</p></div></div></section>
+
+      <section class="card pad" aria-label="Tools">
+        <div class="row spread"><span class="lbl">Tools the model sees</span>
+          <select id="scope" aria-label="Which tools the model sees">
+            <option value="main">Main controls · 7</option>
+            <option value="main,actions">+ Actions toolbar · 15</option>
+            <option value="main,actions,settings">The whole page · 30</option>
+          </select>
+        </div>
+        <p class="hint">Built by scanning the page: each labelled control becomes a tool, a dropdown's options become its allowed values, and the ticket list becomes <code>open_ticket(row)</code>.</p>
+        <div class="toolnames" id="toolnames"></div>
+        <details class="raw"><summary>The tool definitions, as the model sees them</summary><pre class="schema" id="schema"></pre></details>
+      </section>
+
+      <section class="card pad" aria-label="Test bench">
+        <div class="row spread"><span class="lbl">How many tools can it handle?</span><button type="button" id="benchRun" disabled>Run the test</button></div>
+        <p class="hint">Sixteen requests with known answers, asked with 7, 15 and 30 tools. Counts what the model got right on its own and after the page's checks and one retry, how many tools it made up, and the seconds per request. Nothing is clicked.</p>
+        <div class="status" id="benchStatus">Load a model first. Takes a few minutes.</div>
+        <div class="tablewrap" id="benchWrap" hidden><table class="bench"><thead><tr><th>Tools</th><th class="num">On its own</th><th class="num">After checks</th><th class="num">Made-up tools</th><th class="num">Seconds</th></tr></thead><tbody id="benchRows"></tbody></table></div>
+      </section>
+
+      <section class="card pad">
+        <details class="how">
+          <summary>How it works</summary>
+          <ul>
+            <li><b>The page describes its own tools.</b> A scanner walks the page's labelled controls (adding a control's <code>title</code>, if it has one, to the description): a text box becomes a tool that takes text, a dropdown or button group becomes a tool whose allowed values are its options, a switch becomes a toggle, a button becomes a click, and the ticket list becomes <code>open_ticket(row)</code>. Nothing is hand-written per tool. It's the idea behind proposals like WebMCP, done locally.</li>
+            <li><b>The model picks calls.</b> A small model (Qwen2.5-Coder 1.5B by default) gets the tool definitions and your request, and replies with one or more calls, with greedy decoding.</li>
+            <li><b>The page checks every call</b> against the control it names before anything runs. An unknown tool is refused. A value that isn't one of the control's options is refused, unless it clearly means one ("BC" for British Columbia, "newest" for "Newest first"). A row number has to be on screen. Typing another control's option into the search box ("Ontario") is refused, with the right control named. If anything is refused, the model gets the reasons and one retry.</li>
+            <li><b>You see each call before it runs</b>, and the control it uses flashes. Turn off "Ask before running" to let valid calls run straight away.</li>
+            <li><b>More tools, more cost.</b> Every tool is described in the prompt, so 30 tools means a prompt almost three times longer than 7, and each request is slower. The test bench measures whether accuracy holds up too.</li>
+            <li>Everything runs in this tab. Nothing leaves your computer. The dashboard and its tickets are made up.</li>
+          </ul>
+        </details>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2400); }
+function siteToast(msg) { $("site").querySelector(".sitetoast")?.remove(); const t = document.createElement("div"); t.className = "sitetoast"; t.textContent = msg; $("site").appendChild(t); setTimeout(() => t.remove(), 2200); }
+
+// ================= The dashboard (made-up tickets, seeded) =================
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const TITLES = ["Can't log in after password reset", "Refund not received", "Invoice shows the wrong amount", "App crashes on launch", "Login code never arrives", "Charged twice for one order", "Export to CSV is empty", "Can't change billing address", "Dashboard loads very slowly", "Refund request for cancelled plan", "Two-factor setup fails", "Search returns no results", "Card declined at checkout", "Notifications stopped working", "Wrong time zone on reports", "Account locked after update"];
+const CUSTOMERS = ["Aurora Bakery", "Birch & Co.", "Cedar Dental", "Delta Freight", "Evergreen Yoga", "Fjord Coffee", "Granite Labs", "Harbour Books", "Iris Florist", "Juniper Law", "Kestrel Bikes", "Lumen Studio", "Maple Clinic", "Northern Tile", "Orchard Market"];
+const PROVS = ["Alberta", "British Columbia", "Manitoba", "Nova Scotia", "Ontario", "Quebec"];
+const TICKETS = (() => { const r = rng(11), out = []; for (let i = 0; i < 42; i++) { const d = new Date(Date.UTC(2026, 10, 30) - Math.floor(r() * 120) * 864e5); out.push({ id: `T-${2400 + i}`, title: TITLES[Math.floor(r() * TITLES.length)], customer: CUSTOMERS[Math.floor(r() * CUSTOMERS.length)], prov: PROVS[Math.floor(r() * PROVS.length)], prio: ["High", "Medium", "Medium", "Low", "Low"][Math.floor(r() * 5)], status: ["Open", "Open", "Open", "Pending", "Closed"][Math.floor(r() * 5)], opened: d.toISOString().slice(0, 10), mine: r() < 0.3 }); } return out; })();
+const PRANK = { High: 0, Medium: 1, Low: 2 };
+let visible = [];
+function renderTickets() {
+  const q = $("f-search").value.trim().toLowerCase(), prov = $("f-prov").value, prio = $("f-prio").value;
+  const status = [...$("f-status").children].find(b => b.getAttribute("aria-pressed") === "true").textContent, sort = $("f-sort").value;
+  const range = $("a-range").value, days = { "Last 7 days": 7, "Last 30 days": 30, "Last 90 days": 90 }[range], now = Date.UTC(2026, 10, 30);
+  let rows = TICKETS.filter(t => (!q || q.split(/\s+/).every(w => (t.title + " " + t.customer).toLowerCase().includes(w.replace(/s$/, ""))))
+    && (prov === "All provinces" || t.prov === prov) && (prio === "All priorities" || t.prio === prio) && (status === "All" || t.status === status)
+    && (!days || now - Date.parse(t.opened) <= days * 864e5) && (!$("s-mine").checked || t.mine));
+  rows.sort(sort === "Oldest first" ? (a, b) => a.opened.localeCompare(b.opened) : sort === "Highest priority first" ? (a, b) => PRANK[a.prio] - PRANK[b.prio] || b.opened.localeCompare(a.opened) : sort === "Customer A–Z" ? (a, b) => a.customer.localeCompare(b.customer) : (a, b) => b.opened.localeCompare(a.opened));
+  const total = rows.length; visible = rows.slice(0, +$("s-size").value);
+  $("count").textContent = `${total} ticket${total === 1 ? "" : "s"}${total > visible.length ? ` · showing ${visible.length}` : ""}`;
+  $("tickets").innerHTML = `<li class="t-row head" aria-hidden="true"><span>#</span><span class="id">ID</span><span>Ticket</span><span class="prov">Province</span><span>Priority</span><span></span></li>` +
+    (visible.length ? visible.map((t, i) => `<li class="t-row"><span class="n">${i + 1}</span><span class="id">${t.id}</span><span class="title">${esc(t.title)}<small>${esc(t.customer)} · ${t.opened} · ${t.status}</small></span><span class="prov">${t.prov}</span><span class="pri ${t.prio}">${t.prio}</span><button type="button" data-open="${i}">Open</button></li>`).join("")
+      : `<li class="empty-list">No tickets match these filters.</li>`);
+}
+function openTicket(i) {
+  const t = visible[i]; if (!t) return;
+  $("detail").hidden = false;
+  $("detail").innerHTML = `<span class="lbl" style="color:var(--s-muted)">${t.id} · ${t.status} · ${t.prio} priority</span><b>${esc(t.title)}</b><span>${esc(t.customer)} · ${t.prov} · opened ${t.opened}</span>`;
+}
+$("tickets").addEventListener("click", e => { const b = e.target.closest("[data-open]"); if (b) openTicket(+b.dataset.open); });
+["f-search", "f-prov", "f-prio", "f-sort", "a-range", "s-size"].forEach(id => $(id).addEventListener(id === "f-search" ? "input" : "change", renderTickets));
+$("s-mine").addEventListener("change", renderTickets);
+$("f-status").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; [...$("f-status").children].forEach(x => x.setAttribute("aria-pressed", x === b)); renderTickets(); });
+$("f-reset").addEventListener("click", () => { $("f-search").value = ""; $("f-prov").selectedIndex = 0; $("f-prio").selectedIndex = 0; $("f-sort").selectedIndex = 0; $("a-range").selectedIndex = 0; [...$("f-status").children].forEach((x, i) => x.setAttribute("aria-pressed", i === 0)); $("detail").hidden = true; renderTickets(); });
+$("s-dark").addEventListener("change", e => $("site").classList.toggle("s-dark", e.target.checked));
+$("s-density").addEventListener("change", e => $("site").classList.toggle("s-compact", e.target.value === "Compact"));
+$("a-all").addEventListener("change", e => siteToast(e.target.checked ? `Selected ${visible.length} tickets` : "Selection cleared"));
+const ACT = { assign: "Assigned to you (demo)", escalate: "Escalated (demo)", archive: "Archived (demo)", spam: "Marked as spam (demo)", merge: "Select at least two tickets to merge", export: "Exported (demo, nothing downloaded)", refresh: "Refreshed", help: "Help opens here (demo)", feedback: "Thanks for the feedback (demo)", share: "Link copied (demo)", print: "Print dialog skipped (demo)" };
+$("site").addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (b) siteToast(ACT[b.dataset.act]); });
+renderTickets();
+
+// ================= The page describes its own tools =================
+// Walk the labelled controls inside [data-tool-scope] and turn each into a tool definition.
+const snake = s => s.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+const labelOf = el => {
+  if (el.getAttribute("aria-label")) return el.getAttribute("aria-label");
+  const l = el.closest("label"); if (l) return [...l.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(" ").trim();
+  return el.textContent.trim();
+};
+function scanTools(scopes) {
+  const tools = [];
+  for (const scope of document.querySelectorAll("[data-tool-scope]")) {
+    if (!scopes.includes(scope.dataset.toolScope)) continue;
+    for (const el of scope.querySelectorAll("input, select, button, [role=group], [data-tool-rows]")) {
+      if (el.closest("[role=group]") && el.getAttribute("role") !== "group") continue;
+      if (el.closest("[data-tool-rows]") && !el.matches("[data-tool-rows]")) continue;
+      const label = labelOf(el), s = scope.dataset.toolScope, more = el.title ? " " + el.title : "";
+      const add = (name, description, params = {}) => tools.push({ name, description: description + more, params, el, scope: s, kind: el.matches("[data-tool-rows]") ? "rows" : el.getAttribute("role") === "group" ? "group" : el.tagName === "SELECT" ? "select" : el.type === "checkbox" ? "toggle" : el.tagName === "INPUT" ? "text" : "button" });
+      if (el.matches("[data-tool-rows]")) add(`open_${el.dataset.toolRows}`, `Click "Open" on a row of the "${label}" list, counting from the top (1 is the first row).`, { row: { type: "integer", description: "Row number, starting at 1" } });
+      else if (el.getAttribute("role") === "group") add(`set_${snake(label)}`, `Click one of the "${label}" buttons.`, { [snake(label)]: { type: "string", enum: [...el.querySelectorAll("button")].map(b => b.textContent.trim()) } });
+      else if (el.tagName === "SELECT") add(`set_${snake(label)}`, `Choose an option in the "${label}" dropdown.`, { [snake(label)]: { type: "string", enum: [...el.options].map(o => o.textContent.trim()) } });
+      else if (el.type === "checkbox") add(`toggle_${snake(label)}`, `Turn the "${label}" ${el.getAttribute("role") === "switch" ? "switch" : "checkbox"} on or off.`);
+      else if (el.tagName === "INPUT") add(snake(label), `Type into the "${label}" box.`, { text: { type: "string", description: "What to type" } });
+      else add(`click_${snake(label)}`, `Click the "${label}" button.`);
+    }
+  }
+  return tools;
+}
+const asSchema = tools => tools.map(t => ({ type: "function", function: { name: t.name, description: t.description, parameters: { type: "object", properties: t.params, required: Object.keys(t.params) } } }));
+let TOOLS = [];
+const KEY = "page-by-voice-v1";
+let prefs = { model: "onnx-community/Qwen2.5-Coder-1.5B-Instruct", scope: "main", confirm: true };
+try { prefs = Object.assign(prefs, JSON.parse(localStorage.getItem(KEY)) || {}); } catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch {} };
+if (![...$("model").options].some(o => o.value === prefs.model)) prefs.model = $("model").options[0].value;
+if (![...$("scope").options].some(o => o.value === prefs.scope)) prefs.scope = "main";
+$("model").value = prefs.model; $("scope").value = prefs.scope; $("confirm").checked = prefs.confirm;
+$("confirm").onchange = e => { prefs.confirm = e.target.checked; save(); };
+$("scope").onchange = e => { prefs.scope = e.target.value; save(); refreshTools(); };
+function refreshTools() {
+  TOOLS = scanTools(prefs.scope.split(","));
+  $("toolnames").innerHTML = TOOLS.map(t => `<code class="scope-${t.scope}" title="${esc(t.description)}">${esc(t.name)}</code>`).join("");
+  $("schema").textContent = JSON.stringify(asSchema(TOOLS), null, 2);
+}
+refreshTools();
+
+// ================= Checking a call against the page =================
+const initials = o => o.split(/[\s–\-&]+/).filter(Boolean).map(w => w[0]).join("").toLowerCase();
+function matchOption(v, opts) {
+  const s = String(v ?? "").trim().toLowerCase();
+  const exact = opts.find(o => o.toLowerCase() === s); if (exact) return { value: exact };
+  const c = opts.filter(o => { const l = o.toLowerCase(); return (s.length >= 2 && l.startsWith(s)) || initials(o) === s.replace(/[^a-z]/g, "") || (s.length >= 4 && (l.includes(s) || s.includes(l))); });
+  return c.length === 1 ? { value: c[0], repaired: true } : null;
+}
+// Returns {ok, tool, args, notes[], reason}
+function check(call, tools) {
+  const tool = tools.find(t => t.name === call.name);
+  if (!tool) return { ok: false, reason: `“${call.name}” isn't a control on this page` };
+  const args = {}, notes = [];
+  for (const [k, spec] of Object.entries(tool.params)) {
+    let v = call.args?.[k];
+    if (v === undefined) { const keys = Object.keys(call.args || {}); if (keys.length === 1) v = call.args[keys[0]]; } // the model named the argument differently
+    if (v === undefined || v === "") return { ok: false, tool, reason: `it needs a value for “${k}”` };
+    if (spec.enum) {
+      const m = matchOption(v, spec.enum);
+      if (!m) return { ok: false, tool, reason: `“${v}” isn't one of its options (${spec.enum.join(", ")})` };
+      if (m.repaired) notes.push(`read “${v}” as “${m.value}”`);
+      args[k] = m.value;
+    } else if (spec.type === "integer") {
+      const n = Number(v);
+      if (!Number.isInteger(n) || n < 1 || n > visible.length) return { ok: false, tool, reason: `row ${v} isn't on screen (rows 1–${visible.length} are showing)` };
+      args[k] = n;
+    } else {
+      // Typing a filter value into a text box ("Ontario" into search) means another control was the right one.
+      const words = ` ${String(v).toLowerCase().replace(/[^a-z0-9]+/g, " ")} `, hits = [];
+      for (const t of tools) for (const [, sp] of Object.entries(t.params)) for (const o of sp.enum || [])
+        if (t !== tool && !/^(all|any)\b/i.test(o) && o.length >= 3 && words.includes(` ${o.toLowerCase()} `)) hits.push(`“${o}” is an option of ${t.name}`);
+      if (hits.length) return { ok: false, tool, reason: `${hits.join(" and ")}, so use ${hits.length > 1 ? "those tools" : "that tool"} instead of typing it` };
+      args[k] = String(v);
+    }
+  }
+  return { ok: true, tool, args, notes };
+}
+async function perform(tool, args) {
+  const el = tool.el, v = Object.values(args)[0];
+  const flashEl = tool.kind === "rows" ? el.querySelectorAll("[data-open]")[v - 1] : tool.kind === "group" ? [...el.querySelectorAll("button")].find(b => b.textContent.trim() === v) : el.closest("label") || el;
+  if (tool.scope === "settings") $("settings").open = true;
+  flash(flashEl);
+  if (tool.kind === "select") { el.value = [...el.options].find(o => o.textContent.trim() === v).value; el.dispatchEvent(new Event("change", { bubbles: true })); }
+  else if (tool.kind === "group") [...el.querySelectorAll("button")].find(b => b.textContent.trim() === v).click();
+  else if (tool.kind === "text") { el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); }
+  else if (tool.kind === "rows") el.querySelectorAll("[data-open]")[v - 1].click();
+  else el.click();
+}
+function flash(el) { if (!el) return; el.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1400); }
+
+// ================= Parsing the model's reply =================
+// Any JSON object with a "name": inside <tool_call> tags, a ```json block, or bare.
+function parseCalls(text) {
+  const calls = [];
+  for (let i = text.indexOf("{"); i >= 0; i = text.indexOf("{", i + 1)) {
+    let depth = 0, inStr = false, escp = false, j = i;
+    for (; j < text.length; j++) {
+      const ch = text[j];
+      if (inStr) { if (escp) escp = false; else if (ch === "\\") escp = true; else if (ch === '"') inStr = false; }
+      else if (ch === '"') inStr = true; else if (ch === "{") depth++; else if (ch === "}" && --depth === 0) break;
+    }
+    try { const o = JSON.parse(text.slice(i, j + 1)); if (o && typeof o === "object" && typeof o.name === "string") { calls.push({ name: o.name, args: o.arguments ?? o.parameters ?? {} }); i = j; } } catch {}
+  }
+  return calls;
+}
+const prose = text => text.replace(/<tool_call>[\s\S]*?<\/tool_call>/g, "").replace(/```[\s\S]*?```/g, "").replace(/<think>[\s\S]*?<\/think>/g, "").replace(/<\|[^|]*\|>/g, "").trim();
+
+// ================= Model =================
+let T = null, tok = null, llm = null, backend = "", modelName = "", busy = false;
+const TJS = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2";
+const isNetErr = e => /network|fetch|ERR_|load failed|connection|timed? ?out/i.test(String(e?.message || e));
+function setStatus(msg, pct) { $("status").textContent = msg; if (pct != null) $("bar").style.width = pct + "%"; }
+async function withRetry(fn, label) {
+  for (let i = 0; ; i++) {
+    try { return await fn(); }
+    catch (e) { if (!isNetErr(e) || i >= 3) throw e; setStatus(`${label}: connection dropped, retrying (${i + 1}/3)…`, null); await new Promise(r => setTimeout(r, 1500 * (i + 1))); }
+  }
+}
+function tracker(label) {
+  const files = {};
+  return e => { if (e.status === "progress" && e.total) { files[e.file] = [e.loaded, e.total]; const [l, t] = Object.values(files).reduce((a, [x, y]) => [a[0] + x, a[1] + y], [0, 0]); setStatus(`${label}: ${e.file} · ${(l / 1e6).toFixed(0)} / ${(t / 1e6).toFixed(0)} MB`, Math.round(100 * l / t)); } };
+}
+// Tested in Chrome on an Apple GPU with Transformers.js 4.3.2: q4f16 works for these two; the CPU needs int8.
+const attempts = hasGPU => hasGPU ? [["webgpu", "q4f16"], ["wasm", "int8"]] : [["wasm", "int8"]];
+$("model").onchange = e => { prefs.model = e.target.value; save(); llm = null; $("load").disabled = false; $("load").textContent = "Load model"; $("benchRun").disabled = true; setStatus("Model changed. Load it to drive the page.", 0); };
+$("load").onclick = async () => {
+  const btn = $("load"); btn.disabled = true; btn.textContent = "Loading…"; $("model").disabled = true;
+  try {
+    T = T || await import(TJS);
+    const id = prefs.model;
+    let hasGPU = false; try { hasGPU = !!(navigator.gpu && await navigator.gpu.requestAdapter()); } catch {}
+    tok = await withRetry(() => T.AutoTokenizer.from_pretrained(id), "Model");
+    let err; llm = null;
+    for (const [device, dtype] of attempts(hasGPU)) {
+      try {
+        llm = await withRetry(() => T.AutoModelForCausalLM.from_pretrained(id, { device, dtype, progress_callback: tracker("Model") }), "Model");
+        const w = tok.apply_chat_template([{ role: "user", content: "hi" }], { add_generation_prompt: true, return_dict: true, enable_thinking: false });
+        await llm.generate({ ...w, max_new_tokens: 1, do_sample: false }); // a format that loads but can't run fails here
+        backend = `${device}/${dtype}`; break;
+      } catch (e) { err = e; console.warn(device, dtype, e); try { await llm?.dispose(); } catch {} llm = null; if (isNetErr(e)) throw e; }
+    }
+    if (!llm) throw err;
+    modelName = id.split("/")[1].replace(/-Instruct|-ONNX/g, "");
+    setStatus(`Ready · ${modelName} on ${backend}.${backend.startsWith("wasm") ? " No WebGPU: expect several seconds or more per request." : ""}`, 100);
+    btn.textContent = "Loaded"; $("benchRun").disabled = false; $("benchStatus").textContent = `Ready. Takes about ${backend.startsWith("wasm") ? "half an hour on the CPU" : "3 minutes"}.`; $("q").focus();
+  } catch (e) { console.error(e); setStatus(`Couldn't load: ${String(e?.message || e).slice(0, 200)}. The page still works by hand.`, 0); btn.disabled = false; btn.textContent = "Retry"; }
+  $("model").disabled = false;
+};
+const SYSTEM = "You control a support-ticket web page by calling its tools. Call the tool or tools that do what the user asks. Use only the tools listed, with argument values copied exactly from their options.";
+async function think(request, tools, prior) {
+  const messages = [{ role: "system", content: SYSTEM }, { role: "user", content: request }];
+  if (prior) messages.push({ role: "assistant", content: prior.raw }, { role: "user", content: `The page refused that: ${prior.reasons.join("; ")}. Call the tools again for everything in my request, using only the tools listed and the exact option values.` });
+  const inputs = tok.apply_chat_template(messages, { tools: asSchema(tools), add_generation_prompt: true, return_dict: true, enable_thinking: false });
+  const t0 = performance.now();
+  const seq = await llm.generate({ ...inputs, max_new_tokens: 160, do_sample: false });
+  const raw = tok.decode(Array.from(seq.data, Number).slice(inputs.input_ids.dims.at(-1)), { skip_special_tokens: false }).replace(/<\|im_end\|>[\s\S]*$/, "").trim();
+  return { raw, ms: performance.now() - t0, promptTokens: inputs.input_ids.dims.at(-1) };
+}
+// Ask, check, retry once if anything was refused. Returns everything the log and the bench need.
+async function decide(request, tools) {
+  const first = await think(request, tools);
+  let calls = parseCalls(first.raw), checks = calls.map(c => check(c, tools)), retry = null;
+  const firstChecks = checks;
+  if (!calls.length || checks.some(c => !c.ok)) {
+    const reasons = calls.length ? checks.filter(c => !c.ok).map(c => c.reason) : ["it didn't call any tool"];
+    retry = await think(request, tools, { raw: first.raw, reasons });
+    const calls2 = parseCalls(retry.raw);
+    if (calls2.length) { calls = calls2; checks = calls2.map(c => check(c, tools)); }
+  }
+  return { first, firstCalls: parseCalls(first.raw), firstChecks, retry, calls, checks, ms: first.ms + (retry?.ms || 0) };
+}
+
+// ================= Asking =================
+const EXAMPLES = ["Show high priority tickets from Ontario", "Sort by oldest", "Open the second one", "Find anything about refunds", "Just BC please", "Clear all the filters"];
+$("chips").innerHTML = EXAMPLES.map(t => `<button type="button">${esc(t)}</button>`).join("");
+$("chips").onclick = e => { const b = e.target.closest("button"); if (b) { $("q").value = b.textContent; ask(b.textContent); } };
+$("form").onsubmit = e => { e.preventDefault(); ask($("q").value); };
+const fmtArgs = args => Object.entries(args || {}).map(([k, v]) => `${esc(k)}: ${typeof v === "number" ? v : `“${esc(v)}”`}`).join(", ");
+async function ask(request) {
+  request = request.trim(); if (!request || busy) return;
+  if (!llm) { toast("Load the model first."); $("load").focus(); return; }
+  busy = true; $("askBtn").disabled = true;
+  if ($("log").firstElementChild?.querySelector(".hint")) $("log").innerHTML = "";
+  const turn = document.createElement("div"); turn.className = "turn";
+  turn.innerHTML = `<div class="you"></div><div class="meta">${esc(modelName)} is choosing tools from ${TOOLS.length}…</div>`;
+  turn.querySelector(".you").textContent = request;
+  $("log").prepend(turn);
+  try {
+    const d = await decide(request, TOOLS);
+    turn.querySelector(".meta").textContent = `${modelName} · ${TOOLS.length} tools · ${(d.ms / 1000).toFixed(1)} s${d.retry ? " · retried once" : ""}`;
+    if (d.retry) {
+      const r = document.createElement("div"); r.className = "retry";
+      r.textContent = d.firstCalls.length ? `First try refused: ${d.firstChecks.filter(c => !c.ok).map(c => c.reason).join("; ")}. The model got the reasons and tried again.` : "First try didn't call a tool. The model was asked again.";
+      turn.appendChild(r);
+    }
+    if (!d.calls.length) { const p = document.createElement("p"); p.className = "say"; p.textContent = prose((d.retry || d.first).raw) || "The model didn't call any tool."; turn.appendChild(p); }
+    for (let i = 0; i < d.calls.length; i++) await showCall(turn, d.calls[i], d.checks[i]);
+    const raw = document.createElement("details"); raw.className = "raw";
+    raw.innerHTML = `<summary>What the model replied</summary><pre></pre>`; raw.querySelector("pre").textContent = d.first.raw + (d.retry ? `\n\n— retry —\n${d.retry.raw}` : ""); turn.appendChild(raw);
+  } catch (e) { console.error(e); turn.querySelector(".meta").textContent = `Failed: ${String(e?.message || e).slice(0, 160)}`; }
+  busy = false; $("askBtn").disabled = false;
+  window.__pbv.lastTurn = turn.innerText;
+}
+function showCall(turn, call, ck) {
+  const div = document.createElement("div"); div.className = "call";
+  const args = ck.ok ? ck.args : call.args;
+  div.innerHTML = `<code><span class="fn">${esc(call.name)}</span>(${fmtArgs(args)})</code>`;
+  const line = (cls, html) => { const p = document.createElement("div"); p.className = "chk " + cls; p.innerHTML = html; div.appendChild(p); return p; };
+  turn.appendChild(div);
+  if (!ck.ok) { div.classList.add("rejected"); line("bad", `✗ Refused: ${esc(ck.reason)}. Nothing ran.`); return Promise.resolve(); }
+  line(ck.notes.length ? "warn" : "ok", ck.notes.length ? `✓ Checked against the page · ${esc(ck.notes.join(", "))}` : "✓ Checked against the page");
+  return new Promise(resolve => {
+    const run = async () => { await perform(ck.tool, ck.args); div.classList.add("ran"); status.innerHTML = "Ran it."; status.className = "chk ok"; resolve(); };
+    const status = line("", "");
+    if (!prefs.confirm) { run(); return; }
+    flash(ck.tool.kind === "rows" ? ck.tool.el : ck.tool.kind === "group" ? ck.tool.el : ck.tool.el.closest("label") || ck.tool.el);
+    status.innerHTML = `<button type="button" class="small primary">Run</button><button type="button" class="small">Skip</button>`;
+    const [go, skip] = status.querySelectorAll("button");
+    go.onclick = run;
+    skip.onclick = () => { div.classList.add("skipped"); status.className = "chk"; status.textContent = "Skipped."; resolve(); };
+    go.focus({ preventScroll: true });
+  });
+}
+
+// ================= Test bench =================
+const TESTS = [
+  ["Show me tickets from Ontario", [["set_province", { province: "Ontario" }]]],
+  ["Only high priority ones", [["set_priority", { priority: "High" }]]],
+  ["Sort by newest", [["set_sort", { sort: "Newest first" }]]],
+  ["Open the third one", [["open_ticket", { row: 3 }]]],
+  ["Search for login", [["search_tickets", { text: "login" }]]],
+  ["Show closed tickets", [["set_status", { status: "Closed" }]]],
+  ["Clear all the filters", [["click_reset_filters", {}]]],
+  ["Filter to Quebec and sort oldest first", [["set_province", { province: "Quebec" }], ["set_sort", { sort: "Oldest first" }]]],
+  ["Find anything about refunds", [["search_tickets", { text: "refunds" }]]],
+  ["What's pending?", [["set_status", { status: "Pending" }]]],
+  ["Open the first ticket", [["open_ticket", { row: 1 }]]],
+  ["Put the most urgent at the top", [["set_sort", { sort: "Highest priority first" }]]],
+  ["Just BC please", [["set_province", { province: "British Columbia" }]]],
+  ["Low priority tickets in Alberta", [["set_province", { province: "Alberta" }], ["set_priority", { priority: "Low" }]]],
+  ["Show everything, including closed", [["set_status", { status: "All" }]]],
+  ["Alphabetical by customer", [["set_sort", { sort: "Customer A–Z" }]]],
+];
+const key = (name, args) => name + JSON.stringify(Object.fromEntries(Object.entries(args || {}).map(([k, v]) => [k, typeof v === "string" ? v.trim().toLowerCase() : v]).sort()));
+const sameCalls = (got, exp) => { const a = got.map(c => key(c[0], c[1])).sort(), b = exp.map(c => key(c[0], c[1])).sort(); return a.length === b.length && a.every((x, i) => x === b[i]); };
+$("benchRun").onclick = async () => {
+  if (busy || !llm) return;
+  busy = true; $("benchRun").disabled = true; $("askBtn").disabled = true;
+  $("f-reset").click(); // a known page: 10 open tickets showing, so rows 1–10 are valid
+  const results = [], detail = [];
+  try {
+    for (const [scopeKey, label] of [["main", "7"], ["main,actions", "15"], ["main,actions,settings", "30"]]) {
+      const tools = scanTools(scopeKey.split(","));
+      let raw = 0, after = 0, invented = 0, ms = 0;
+      for (const [i, [q, exp]] of TESTS.entries()) {
+        $("benchStatus").textContent = `${tools.length} tools · ${i + 1} of ${TESTS.length}: “${q}”`;
+        const d = await decide(q, tools);
+        ms += d.ms;
+        if (sameCalls(d.firstCalls.map(c => [c.name, c.args]), exp)) raw++;
+        if (d.checks.length && d.checks.every(c => c.ok) && sameCalls(d.checks.map(c => [c.tool.name, c.args]), exp)) after++;
+        invented += [...d.firstCalls, ...(d.retry ? parseCalls(d.retry.raw) : [])].filter(c => !tools.some(t => t.name === c.name)).length;
+        detail.push({ tools: tools.length, q, first: d.firstCalls, final: d.checks.map((c, k) => c.ok ? [c.tool.name, c.args] : ["REFUSED " + d.calls[k].name, c.reason]) });
+      }
+      results.push({ label: tools.length, raw, after, invented, sec: ms / TESTS.length / 1000 });
+      renderBench(results);
+    }
+    $("benchStatus").textContent = `Done · ${modelName} on ${backend}. Each request was asked fresh; nothing was clicked.`;
+  } catch (e) { console.error(e); $("benchStatus").textContent = `Stopped: ${String(e?.message || e).slice(0, 160)}`; }
+  busy = false; $("benchRun").disabled = false; $("askBtn").disabled = false;
+  window.__pbv.benchDetail = detail; window.__pbv.bench = results;
+};
+function renderBench(results) {
+  $("benchWrap").hidden = false;
+  $("benchRows").innerHTML = results.map(r => `<tr><td>${r.label}</td><td class="num">${r.raw} / ${TESTS.length}</td><td class="num">${r.after} / ${TESTS.length}</td><td class="num">${r.invented}</td><td class="num">${r.sec.toFixed(1)}</td></tr>`).join("");
+}
+
+// ================= Voice input (Whisper, loaded on first use) =================
+let asr = null, rec = null, recChunks = [], recStream = null;
+async function transcribe(blob) {
+  $("q").value = "Transcribing…";
+  try {
+    T = T || await import(TJS);
+    asr = asr || await withRetry(() => T.pipeline("automatic-speech-recognition", "Xenova/whisper-base.en", { progress_callback: tracker("Speech") }), "Speech");
+    const ctx = new AudioContext({ sampleRate: 16000 }); const buf = await ctx.decodeAudioData(await blob.arrayBuffer()); ctx.close();
+    const text = ((await asr(buf.getChannelData(0))).text || "").replace(/\[[^\]]*\]/g, "").trim();
+    $("q").value = text;
+    if (llm) setStatus(`Ready · ${modelName} on ${backend}.`, 100);
+    if (text) ask(text); else toast("Didn't catch that.");
+  } catch (e) { console.error(e); $("q").value = ""; toast("Speech recognition failed."); }
+}
+async function startTalk() {
+  if (rec) return;
+  try {
+    recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    recChunks = []; rec = new MediaRecorder(recStream); rec.ondataavailable = e => recChunks.push(e.data);
+    rec.onstop = () => { const blob = new Blob(recChunks, { type: rec.mimeType }); rec = null; transcribe(blob); };
+    rec.start(); $("talk").setAttribute("aria-pressed", "true"); $("talk").textContent = "Listening…";
+  } catch (e) { toast("Microphone blocked. Type instead."); rec = null; }
+}
+function stopTalk() { if (rec && rec.state === "recording") { rec.stop(); recStream.getTracks().forEach(t => t.stop()); } $("talk").setAttribute("aria-pressed", "false"); $("talk").textContent = "Hold to talk"; }
+$("talk").addEventListener("pointerdown", e => { e.preventDefault(); startTalk(); });
+["pointerup", "pointerleave", "pointercancel"].forEach(ev => $("talk").addEventListener(ev, stopTalk));
+
+window.__pbv = { scanTools, check, parseCalls, matchOption, transcribe, get visible() { return visible; }, lastTurn: "", bench: null }; // for tests
+</script>
+</body>
+</html>

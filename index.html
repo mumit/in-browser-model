@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>In-Browser Model Lab</title>
-<meta name="description" content="Small apps and games that run AI models entirely in your browser: Prompt Golf, Nervous Narrator, Slides That Follow You, AI Telephone, AI Debate Club, Outage at 3 A.M., Ask Your Data and How Fast Is Your Laptop?">
+<meta name="description" content="Small apps and games that run AI models entirely in your browser: Prompt Golf, Nervous Narrator, Slides That Follow You, AI Telephone, AI Debate Club, Outage at 3 A.M., Ask Your Data, How Fast Is Your Laptop? and Page by Voice.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Inter:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>
@@ -25,6 +25,7 @@
   --outage: #d63a3f;
   --data: #0d7f86;
   --bench: #d9480f;
+  --voice: #3b5bdb;
   --display: "Bricolage Grotesque", "Inter", system-ui, sans-serif;
   --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
@@ -33,7 +34,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #0e1311; --card: #161d1a; --ink: #e5ece8; --muted: #95a59e; --line: #26302c;
-    --ok: #46c27f; --warn: #f2b830; --golf: #3fa565; --narrator: #ff6b5e; --slides: #3cc47c; --phone: #ff8a4c; --debate: #9d8cff; --outage: #ff5a5f; --data: #3cc4c9; --bench: #ff7a3d;
+    --ok: #46c27f; --warn: #f2b830; --golf: #3fa565; --narrator: #ff6b5e; --slides: #3cc47c; --phone: #ff8a4c; --debate: #9d8cff; --outage: #ff5a5f; --data: #3cc4c9; --bench: #ff7a3d; --voice: #7b93ff;
     color-scheme: dark;
   }
 }
@@ -71,8 +72,9 @@ h1 em { font-style: normal; background: linear-gradient(90deg, var(--golf), var(
 @media (prefers-color-scheme: dark) { .open { color: #0e1311; } }
 .src { color: var(--muted); font-size: 14px; }
 a:focus-visible { outline: 2px solid var(--accent, var(--ink)); outline-offset: 3px; }
-.app.more { background: transparent; border-style: dashed; align-content: center; padding: 22px 0; }
-@media (max-width: 980px) { .app.more { grid-column: 1 / -1; } }
+.app.more { background: transparent; border-style: dashed; align-content: center; padding: 22px 0; grid-column: 1 / -1; }
+@media (max-width: 980px) { .app.more { grid-column: span 1; } }
+@media (max-width: 640px) { .app.more { grid-column: 1 / -1; } }
 .notes { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: grid; gap: 10px; }
 .notes h2 { font: 800 22px/1.1 var(--display); margin: 0; }
 .notes ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; max-width: 75ch; }
@@ -87,7 +89,7 @@ footer a { color: inherit; }
   <header class="hero">
     <span class="eyebrow">No server · no API keys · runs on your GPU</span>
     <h1>In-Browser <em>Model Lab</em></h1>
-    <p class="lede">Eight small apps and games where the AI runs on your own laptop, inside the browser tab. Nothing you type or say leaves your machine.</p>
+    <p class="lede">Nine small apps and games where the AI runs on your own laptop, inside the browser tab. Nothing you type or say leaves your machine.</p>
     <div class="check" id="check" aria-label="Browser check">
       <span class="chip" id="cGPU">Checking WebGPU…</span>
       <span class="chip" id="cCache">Checking model cache…</span>
@@ -211,10 +213,25 @@ footer a { color: inherit; }
       <div class="links"><a class="open" href="laptop-bench/laptop-bench.html">Open</a><a class="src" href="laptop-bench/PROMPT.md">Rebuild prompt</a></div>
     </article>
 
+    <article class="app" style="--accent: var(--voice)">
+      <div class="art" aria-hidden="true"><svg viewBox="0 0 320 116" preserveAspectRatio="xMidYMid meet">
+        <rect x="18" y="18" width="150" height="80" rx="6" fill="var(--card)" stroke="var(--line)"/><path d="M18 30h150" stroke="var(--line)"/>
+        <rect x="28" y="40" width="60" height="12" rx="3" fill="none" stroke="var(--voice)" stroke-width="2"/><rect x="96" y="40" width="60" height="12" rx="3" fill="var(--line)"/>
+        <rect x="28" y="60" width="128" height="6" rx="3" fill="var(--line)"/><rect x="28" y="72" width="128" height="6" rx="3" fill="var(--line)"/><rect x="28" y="84" width="96" height="6" rx="3" fill="var(--line)"/>
+        <g font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600"><text x="182" y="46" fill="var(--voice)">set_province(</text><text x="190" y="60" fill="var(--ink)">“Ontario”)</text><text x="182" y="80" fill="#1c7c4a">✓ checked</text></g>
+        <rect x="288" y="62" width="14" height="24" rx="7" fill="var(--voice)"/><path d="M282 78a13 13 0 0 0 26 0M295 91v8" fill="none" stroke="var(--voice)" stroke-width="2.5" stroke-linecap="round"/>
+      </svg></div>
+      <span class="kind">Experiment</span>
+      <h2>Page by Voice</h2>
+      <p>A web page turns its own buttons and fields into tools. Say what you want, a small model picks the calls, and the page checks each one before it runs.</p>
+      <div class="meta"><span>~570 MB – 1.3 GB</span><span>mic optional</span></div>
+      <div class="links"><a class="open" href="page-by-voice/page-by-voice.html">Open</a><a class="src" href="page-by-voice/PROMPT.md">Rebuild prompt</a></div>
+    </article>
+
     <article class="app more" style="--accent: var(--muted)">
       <span class="kind">Next</span>
       <h2>What should we build?</h2>
-      <p>A page you control by voice, a rubber duck that interrupts, a privacy filter for cloud AI, and more, with notes on how each would work.</p>
+      <p>A rubber duck that interrupts, a privacy filter for cloud AI, a model that knows when to ask for help, and more, with notes on how each would work.</p>
       <div class="links"><a class="src" href="IDEAS.md">Read the ideas list →</a></div>
     </article>
   </section>

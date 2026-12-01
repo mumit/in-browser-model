@@ -17,7 +17,7 @@ Audience: AI/ML engineers, product managers and other technical folks.
 | 2 | Jargon Bingo | Game | Idea |
 | 3 | Robot by voice | Game | Idea |
 | 4 | The Nervous Narrator | Experiment | Built: `nervous-narrator/` |
-| 5 | Any page, voice-controlled | Experiment | Next (4th) |
+| 5 | Any page, voice-controlled | Experiment | Built: `page-by-voice/` |
 | 6 | A rubber duck that interrupts | Experiment | Next (5th), redesigned |
 | 7 | Slides that follow you | Tool | Built: `follow-slides/` |
 | 8 | Ask your data out loud | Tool | Built: `ask-your-data/` |
@@ -51,7 +51,7 @@ The theme for the next round, from the lessons post: how far can a small model g
 | ✓ | Ask your data out loud (#8) | Turn a question into SQL for one table | Built. The 1.5B model got 22 of 28 test questions right; misses include a percentage that came out as 100% because its filter shrank the denominator. |
 | ✓ | Telephone checkpoint (#17) | Stop the chain when the meaning drifts too far | Built. Similarity can't separate good relays from bad ones (5 of 10 on the bench at any threshold: "not blocked" scores 0.97); a 90 MB contradiction model gets 9 of 10. Both miss a tense change. |
 | ✓ | How fast is your laptop? (#18) | Run a fixed prompt and compare against a reference | Built. With the same q4 file, GPU and CPU wrote identical words on the reference machine (168 vs 8 tokens/s for SmolLM2). The GPU's "faster" q4f16 file matched for SmolLM2 but sent Qwen2.5 0.5B into a loop from token 1. |
-| 4 | Any page, voice-controlled (#5) | Choose one of the page's own buttons or fields | Accuracy as the tool list grows from 5 to 30 |
+| ✓ | Any page, voice-controlled (#5) | Choose one of the page's own buttons or fields | Built. From 7 to 30 tools, accuracy on its own fell only slightly (11 → 9 of 16) but each request got 3.4× slower and the model made up more tools (0 → 5). The page's own checks plus one retry brought it to 13–14 of 16. |
 | 5 | A rubber duck that interrupts (#6) | Decide whether two statements contradict each other | Pairs the classifier gets wrong |
 
 Why this order:
@@ -196,6 +196,8 @@ Ideas suggested in replies to the posts can jump the queue: build a small versio
 **Building blocks:** A DOM scanner that builds tool schemas, an LLM with tool calling, and Whisper.
 
 **Scope:** Keep it small and make the limit the experiment: one demo page with 5 tools works; chart accuracy as the list grows to 30. Show each tool call before running it. Pages exposing their own tools to agents (the WebMCP proposal) are a live topic, so a local, private version stands out.
+
+**What we found building it:** Qwen2.5-Coder 1.5B (q4f16) was the only small model that worked well; Qwen2.5 1.5B's q4f16 file produced garbage on the Apple GPU, Qwen3 1.7B didn't load, and Qwen3 0.6B was faster but less accurate (11 → 10 of 16). The Coder model often ignores the `<tool_call>` format and replies with a ```json block, so the parser accepts any JSON object with a "name". Its main mistake was typing filter values into the search box ("Ontario", "low priority alberta"); a page-level check that refuses another control's option typed into a text box, naming the right tool, fixed most of those on retry. More tools mostly cost time (the prompt grows from about 670 to 1,900 tokens) and invite invented tool names (`get_pending_tickets`, `show_all`), which the page refuses.
 
 ### 6. A rubber duck that interrupts
 
